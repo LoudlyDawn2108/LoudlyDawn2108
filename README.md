@@ -1,51 +1,64 @@
-## Hi, I'm LoudlyDawn 👋
+<p align="center">
+  <img src="assets/banner.svg" width="100%" alt="Pixel-art sunrise over mountains and a lake. Hi there, I'm LoudlyDawn: building distributed backends, real-time apps and tools I use every day.">
+</p>
 
-Software engineering student at Thuyloi University in Hanoi. I like building backends that have to hold up under load, real-time systems, and tools I end up using every day.
+<p align="center">
+  <a href="https://loudlydawn2108.github.io/my-portfolio-final/"><img src="https://img.shields.io/badge/portfolio-visit-f8964e?style=for-the-badge&labelColor=1a143d" alt="Portfolio"></a>
+  <a href="https://loudlydawn2108.github.io/bedge/"><img src="https://img.shields.io/badge/bedge-try_it_live-ffc05a?style=for-the-badge&labelColor=1a143d" alt="Try bedge live"></a>
+  <a href="https://github.com/LoudlyDawn2108?tab=repositories"><img src="https://img.shields.io/badge/repos-browse-cf4b5e?style=for-the-badge&labelColor=1a143d" alt="Browse repositories"></a>
+</p>
 
-🌐 [Portfolio](https://loudlydawn2108.github.io/my-portfolio-final/) · 📖 [Try bedge in your browser](https://loudlydawn2108.github.io/bedge/)
+<img src="assets/h-about.svg" width="100%" alt="About me">
 
-### What I've built
+```ts
+const loudlyDawn = {
+  studying:  "Software Engineering @ Thuyloi University, Hanoi",
+  buildsFor: ["distributed backends", "real-time apps", "dev tools", "AI agents"],
+  currently: "teaching PDFs to read themselves out loud → bedge",
+  editor:    "neovim (btw)",
+  wakesUp:   "at dawn, loudly",
+};
+```
 
-**[bedge](https://github.com/LoudlyDawn2108/bedge)** · [live](https://loudlydawn2108.github.io/bedge/)
-A local-first PDF reader that reads books aloud. MuPDF renders pages and extracts text inside a Web Worker; the text is split into sentences, read with neural TTS, and the current sentence is highlighted and kept on screen. Each book remembers its page, zoom and column layout.
-`SolidJS` `TypeScript` `MuPDF` `Web Workers` `IndexedDB`
+<img src="assets/h-projects.svg" width="100%" alt="Featured projects">
 
-**[pixelverse](https://github.com/LoudlyDawn2108/pixelverse)**
-A real-time shared pixel canvas in the style of r/place. Pixel placements flow through Kafka, canvas state and per-user cooldowns live in Hazelcast, and a Socket.IO gateway pushes every update to connected clients.
-`Node.js` `Kafka` `Hazelcast` `Socket.IO` `PostgreSQL` `React`
-
-**[StreamFlix](https://github.com/LoudlyDawn2108/netflix-clone)**
-A video streaming platform built as services in different stacks: auth in NestJS, transcoding in .NET, video management in Spring, a Node API gateway and a Next.js frontend, with Docker and Kubernetes manifests. Still in progress.
-`NestJS` `.NET` `Spring Boot` `Next.js` `Docker` `Kubernetes`
-
-**[fantasticcode](https://github.com/LoudlyDawn2108/fantasticcode)**
-A scriptable CLI harness for coding agents, with pluggable model providers, a workspace-restricted toolset, and sessions you can resume or fork.
-`TypeScript` `Node.js` `LLM agents`
-
-**[Ailish](https://github.com/LoudlyDawn2108/Chailish---Mobile-65KTPM)**
-An Android app that scores English pronunciation for Vietnamese speakers, either offline (speech recognition plus phoneme alignment against CMUdict) or through Azure Pronunciation Assessment. I led the team and built the architecture and scoring engine.
-`Flutter` `Dart` `Azure AI Speech`
-
-**[tcrx](https://github.com/LoudlyDawn2108/tcrx)** + **[tcrx-service](https://github.com/LoudlyDawn2108/tcrx-service)**
-A course-registration client for when the university server can't keep up. It queues courses before registration opens, submits them on schedule, and retries failures with exponential backoff. The backend is a Spring Modulith service.
-`React` `Spring Boot 3` `Java 21` `PostgreSQL`
+<p align="center">
+  <a href="https://github.com/LoudlyDawn2108/bedge"><img src="assets/card-bedge.svg" width="49%" alt="bedge: local-first PDF reader with sentence-by-sentence neural text-to-speech"></a>
+  <a href="https://github.com/LoudlyDawn2108/pixelverse"><img src="assets/card-pixelverse.svg" width="49%" alt="pixelverse: real-time collaborative pixel canvas on Kafka and Hazelcast"></a>
+  <a href="https://github.com/LoudlyDawn2108/netflix-clone"><img src="assets/card-streamflix.svg" width="49%" alt="StreamFlix: polyglot microservices video streaming platform"></a>
+  <a href="https://github.com/LoudlyDawn2108/fantasticcode"><img src="assets/card-fantasticcode.svg" width="49%" alt="fantasticcode: scriptable CLI harness for coding agents"></a>
+  <a href="https://github.com/LoudlyDawn2108/Chailish---Mobile-65KTPM"><img src="assets/card-ailish.svg" width="49%" alt="Ailish: AI pronunciation coach for Android"></a>
+  <a href="https://github.com/LoudlyDawn2108/tcrx-service"><img src="assets/card-tcrx.svg" width="49%" alt="tcrx: course registration client with scheduling and exponential backoff"></a>
+</p>
 
 <details>
-<summary><b>Smaller projects and coursework</b></summary>
+<summary><b>More projects and coursework</b></summary>
 <br>
 
-- [cpu-scheduler-viz](https://github.com/LoudlyDawn2108/cpu-scheduler-viz): step-through visualizer for SJF and SRTN CPU scheduling
-- [Project-Machine-Learning](https://github.com/LoudlyDawn2108/Project-Machine-Learning): linear regression, regression trees and random forests written from scratch with NumPy
-- [FantasticHotel](https://github.com/LoudlyDawn2108/FantasticHotel): SQL Server hotel database with stored procedures, triggers, views and tests
-- [epoll-echo-server](https://github.com/LoudlyDawn2108/epoll-echo-server): single-threaded, multi-client echo server in Rust on raw `epoll`
-- [pdfest](https://github.com/LoudlyDawn2108/pdfest): the first version of bedge, in Python and Tkinter
-- [init.lua](https://github.com/LoudlyDawn2108/init.lua): my Neovim config
+| | |
+|---|---|
+| 🧮 [cpu-scheduler-viz](https://github.com/LoudlyDawn2108/cpu-scheduler-viz) | step-through visualizer for SJF and SRTN CPU scheduling |
+| 🌲 [Project-Machine-Learning](https://github.com/LoudlyDawn2108/Project-Machine-Learning) | linear regression, regression trees and random forests from scratch with NumPy |
+| 🏨 [FantasticHotel](https://github.com/LoudlyDawn2108/FantasticHotel) | SQL Server hotel database with stored procedures, triggers, views and tests |
+| 🦀 [epoll-echo-server](https://github.com/LoudlyDawn2108/epoll-echo-server) | single-threaded, multi-client echo server in Rust on raw `epoll` |
+| 📄 [pdfest](https://github.com/LoudlyDawn2108/pdfest) | the first version of bedge, in Python and Tkinter |
+| 🌐 [tcrx](https://github.com/LoudlyDawn2108/tcrx) | the React client for tcrx-service |
+| ⌨️ [init.lua](https://github.com/LoudlyDawn2108/init.lua) | my Neovim config |
 
 </details>
 
-### Tools I use
+<img src="assets/h-toolbox.svg" width="100%" alt="Toolbox">
 
-**Languages:** TypeScript, Java, C#, Python, Dart, C++, Rust, SQL
-**Backend & data:** Node.js, NestJS, Spring Boot, ASP.NET Core, Kafka, Hazelcast, PostgreSQL, SQL Server, Redis
-**Frontend & mobile:** React, SolidJS, Next.js, Tailwind CSS, Flutter
-**Infra & tooling:** Docker, Kubernetes, Linux, Neovim
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=ts,java,cs,py,dart,cpp,rust,lua,nodejs,nestjs,spring,dotnet,kafka,postgres,redis,docker,react,solidjs,nextjs,tailwind,flutter,kubernetes,linux,neovim&perline=8" alt="TypeScript, Java, C#, Python, Dart, C++, Rust, Lua, Node.js, NestJS, Spring, .NET, Kafka, PostgreSQL, Redis, Docker, React, SolidJS, Next.js, Tailwind CSS, Flutter, Kubernetes, Linux, Neovim">
+</p>
+
+<img src="assets/h-activity.svg" width="100%" alt="Activity">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LoudlyDawn2108/LoudlyDawn2108/output/snake-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/LoudlyDawn2108/LoudlyDawn2108/output/snake-light.svg">
+  <img alt="A snake eating my contribution graph" src="https://raw.githubusercontent.com/LoudlyDawn2108/LoudlyDawn2108/output/snake-light.svg" width="100%">
+</picture>
+
+<img src="assets/footer.svg" width="100%" alt="Thanks for stopping by. See you at dawn.">
