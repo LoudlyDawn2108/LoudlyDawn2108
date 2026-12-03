@@ -1,67 +1,44 @@
-<p align="center">
-  <img src="assets/banner.svg" width="100%" alt="Pixel-art sunrise over mountains and a lake. Hi there, I'm LoudlyDawn: building distributed backends, real-time apps and tools I use every day.">
-</p>
+<!--
+  a day in hanoi, from dawn to night.
+  every pixel comes from tools/gen_assets.py: python3 tools/gen_assets.py
+-->
+
+<div align="center">
+
+<img src="assets/hero.svg" width="100%" alt="05:30 in Hanoi: the sun rises behind Long Bien Bridge while a train crosses the Red River and a rooster crows on a riverbank post. Good morning, I'm LoudlyDawn, a software engineer in Hanoi.">
 
 <p align="center">
-  <a href="https://loudlydawn2108.github.io/my-portfolio-final/"><img src="https://img.shields.io/badge/portfolio-visit-f8964e?style=for-the-badge&labelColor=1a143d" alt="Portfolio"></a>
-  <a href="https://loudlydawn2108.github.io/bedge/"><img src="https://img.shields.io/badge/bedge-try_it_live-ffc05a?style=for-the-badge&labelColor=1a143d" alt="Try bedge live"></a>
-  <a href="https://github.com/LoudlyDawn2108?tab=repositories"><img src="https://img.shields.io/badge/repos-browse-cf4b5e?style=for-the-badge&labelColor=1a143d" alt="Browse repositories"></a>
+<a href="https://loudlydawn2108.github.io/my-portfolio-final/"><img src="assets/sign-portfolio.svg" width="32%" alt="Portfolio"></a>
+<a href="https://loudlydawn2108.github.io/bedge/"><img src="assets/sign-bedge.svg" width="32%" alt="Try bedge live"></a>
+<a href="https://github.com/LoudlyDawn2108?tab=repositories"><img src="assets/sign-repos.svg" width="32%" alt="All repositories"></a>
 </p>
 
-<img src="assets/h-about.svg" width="100%" alt="About me">
+<img src="assets/h-plan.svg" width="100%" alt="06:00, today's plan">
 
-```ts
-const loudlyDawn = {
-  studying:  "Software Engineering @ Thuyloi University, Hanoi",
-  buildsFor: ["distributed backends", "real-time apps", "dev tools", "AI agents"],
-  atWork:    "ProVibe, the MES a manufacturing company runs on",
-  currently: "teaching PDFs to read themselves out loud → bedge",
-  editor:    "neovim (btw)",
-  wakesUp:   "at dawn, loudly",
-};
-```
+<img src="assets/plan.svg" width="100%" alt="Today's plan: 05:30 wake up, loudly. 07:00 software engineering at Thuyloi University. 09:00 keep a factory's MES running (ProVibe). 14:00 side projects. 19:00 sharpen the tools. 23:00 sleep, crossed out. 02:00 OK, one more commit.">
 
-<img src="assets/h-work.svg" width="100%" alt="Work">
+<img src="assets/h-work.svg" width="100%" alt="09:00, at work">
+
+<img src="assets/work-provibe.svg" width="100%" alt="ProVibe, private work in production: the manufacturing execution system a factory runs on. Moved it off Google Sheets, per-user drafts with conflict-safe sync, server-side permissions, an AI assistant that calls tools, self-hosted with backups three times a day, 57 test files.">
+
+<img src="assets/work-jobup.svg" width="100%" alt="JobUp, private work: a recruitment platform built by a team of three. I built most of the admin dashboard and the ASP.NET Core endpoints behind it.">
+
+<img src="assets/h-projects.svg" width="100%" alt="14:00, side projects">
 
 <p align="center">
-  <img src="assets/work-provibe.svg" width="100%" alt="ProVibe (private, in production): manufacturing execution system for a manufacturing company. Per-user drafts with review and conflict-safe sync, server-side permissions, built-in AI assistant, self-hosted with Caddy, Cloudflare Tunnel, CI and backups three times a day. React Router SSR, TypeScript, SQLite.">
-  <img src="assets/work-jobup.svg" width="100%" alt="JobUp (private, work): recruitment platform. I built most of the admin dashboard and the ASP.NET Core endpoints behind it.">
+<a href="https://github.com/LoudlyDawn2108/bedge"><img src="assets/card-bedge.svg" width="49%" alt="bedge: a local-first PDF reader that reads aloud, one sentence at a time"></a>
+<a href="https://github.com/LoudlyDawn2108/pixelverse"><img src="assets/card-pixelverse.svg" width="49%" alt="pixelverse: an r/place-style shared canvas on Kafka and Hazelcast"></a>
+<a href="https://github.com/LoudlyDawn2108/netflix-clone"><img src="assets/card-streamflix.svg" width="49%" alt="StreamFlix: video streaming split into services in three languages"></a>
+<a href="https://github.com/LoudlyDawn2108/fantasticcode"><img src="assets/card-fantasticcode.svg" width="49%" alt="fantasticcode: a scriptable CLI harness for coding agents"></a>
+<a href="https://github.com/LoudlyDawn2108/Chailish---Mobile-65KTPM"><img src="assets/card-ailish.svg" width="49%" alt="Ailish: pronunciation coach for Vietnamese learners of English, team lead"></a>
+<a href="https://github.com/LoudlyDawn2108/tcrx-service"><img src="assets/card-tcrx.svg" width="49%" alt="tcrx: course registration with scheduling and exponential backoff"></a>
 </p>
 
-<img src="assets/h-projects.svg" width="100%" alt="Featured projects">
+<img src="assets/h-menu.svg" width="100%" alt="19:00, tonight's menu">
 
-<p align="center">
-  <a href="https://github.com/LoudlyDawn2108/bedge"><img src="assets/card-bedge.svg" width="49%" alt="bedge: local-first PDF reader with sentence-by-sentence neural text-to-speech"></a>
-  <a href="https://github.com/LoudlyDawn2108/pixelverse"><img src="assets/card-pixelverse.svg" width="49%" alt="pixelverse: real-time collaborative pixel canvas on Kafka and Hazelcast"></a>
-  <a href="https://github.com/LoudlyDawn2108/netflix-clone"><img src="assets/card-streamflix.svg" width="49%" alt="StreamFlix: polyglot microservices video streaming platform"></a>
-  <a href="https://github.com/LoudlyDawn2108/fantasticcode"><img src="assets/card-fantasticcode.svg" width="49%" alt="fantasticcode: scriptable CLI harness for coding agents"></a>
-  <a href="https://github.com/LoudlyDawn2108/Chailish---Mobile-65KTPM"><img src="assets/card-ailish.svg" width="49%" alt="Ailish: AI pronunciation coach for Android"></a>
-  <a href="https://github.com/LoudlyDawn2108/tcrx-service"><img src="assets/card-tcrx.svg" width="49%" alt="tcrx: course registration client with scheduling and exponential backoff"></a>
-</p>
+<img src="assets/menu.svg" width="100%" alt="A Hanoi street-food stall's chalkboard menu listing my stack: TypeScript, Java and Spring, C# and .NET, Python, Dart and Flutter, Kafka, Postgres and SQLite, Docker and Kubernetes, Neovim, and Rust (still testing).">
 
-<details>
-<summary><b>More projects and coursework</b></summary>
-<br>
-
-| | |
-|---|---|
-| 🧮 [cpu-scheduler-viz](https://github.com/LoudlyDawn2108/cpu-scheduler-viz) | step-through visualizer for SJF and SRTN CPU scheduling |
-| 🌲 [Project-Machine-Learning](https://github.com/LoudlyDawn2108/Project-Machine-Learning) | linear regression, regression trees and random forests from scratch with NumPy |
-| 🏨 [FantasticHotel](https://github.com/LoudlyDawn2108/FantasticHotel) | SQL Server hotel database with stored procedures, triggers, views and tests |
-| 🦀 [epoll-echo-server](https://github.com/LoudlyDawn2108/epoll-echo-server) | single-threaded, multi-client echo server in Rust on raw `epoll` |
-| 📄 [pdfest](https://github.com/LoudlyDawn2108/pdfest) | the first version of bedge, in Python and Tkinter |
-| 🌐 [tcrx](https://github.com/LoudlyDawn2108/tcrx) | the React client for tcrx-service |
-| ⌨️ [init.lua](https://github.com/LoudlyDawn2108/init.lua) | my Neovim config |
-
-</details>
-
-<img src="assets/h-toolbox.svg" width="100%" alt="Toolbox">
-
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=ts,java,cs,py,dart,cpp,rust,lua,nodejs,nestjs,spring,dotnet,kafka,postgres,redis,docker,react,solidjs,nextjs,tailwind,flutter,kubernetes,linux,neovim&perline=8" alt="TypeScript, Java, C#, Python, Dart, C++, Rust, Lua, Node.js, NestJS, Spring, .NET, Kafka, PostgreSQL, Redis, Docker, React, SolidJS, Next.js, Tailwind CSS, Flutter, Kubernetes, Linux, Neovim">
-</p>
-
-<img src="assets/h-activity.svg" width="100%" alt="Activity">
+<img src="assets/h-log.svg" width="100%" alt="22:00, commit log">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LoudlyDawn2108/LoudlyDawn2108/output/snake-dark.svg">
@@ -69,4 +46,31 @@ const loudlyDawn = {
   <img alt="A snake eating my contribution graph" src="https://raw.githubusercontent.com/LoudlyDawn2108/LoudlyDawn2108/output/snake-light.svg" width="100%">
 </picture>
 
-<img src="assets/footer.svg" width="100%" alt="Thanks for stopping by. See you at dawn.">
+<img src="assets/night.svg" width="100%" alt="23:30: Long Bien Bridge at night, lamps on, a lit train crossing, the rooster asleep on its post. Goodnight, Hanoi. See you at 05:30.">
+
+</div>
+
+<details>
+<summary><b>Plain-text version</b></summary>
+<br>
+
+**LoudlyDawn** · software engineering student at Thuyloi University, Hanoi · [portfolio](https://loudlydawn2108.github.io/my-portfolio-final/)
+
+**Work (private repos)**
+- **ProVibe**: the manufacturing execution system a factory runs on, in production. I'm the main developer: moved it off Google Sheets onto a self-hosted server, per-user drafts with conflict-safe sync, server-side permissions, an AI assistant with tool calling, backups three times a day, 57 test files. React Router SSR, TypeScript, SQLite.
+- **JobUp**: recruitment platform, team of three. I built most of the admin dashboard and the ASP.NET Core endpoints behind it.
+
+**Side projects**
+- [bedge](https://github.com/LoudlyDawn2108/bedge) ([live](https://loudlydawn2108.github.io/bedge/)): local-first PDF reader with sentence-by-sentence neural TTS
+- [pixelverse](https://github.com/LoudlyDawn2108/pixelverse): r/place-style canvas on Node.js, Kafka, Hazelcast, Socket.IO
+- [StreamFlix](https://github.com/LoudlyDawn2108/netflix-clone): video streaming split into NestJS, .NET and Spring services
+- [fantasticcode](https://github.com/LoudlyDawn2108/fantasticcode): scriptable CLI harness for coding agents
+- [Ailish](https://github.com/LoudlyDawn2108/Chailish---Mobile-65KTPM): pronunciation scoring for Vietnamese learners (team lead)
+- [tcrx](https://github.com/LoudlyDawn2108/tcrx) + [tcrx-service](https://github.com/LoudlyDawn2108/tcrx-service): course registration with scheduling and exponential backoff
+- Smaller: [cpu-scheduler-viz](https://github.com/LoudlyDawn2108/cpu-scheduler-viz), [Project-Machine-Learning](https://github.com/LoudlyDawn2108/Project-Machine-Learning), [FantasticHotel](https://github.com/LoudlyDawn2108/FantasticHotel), [epoll-echo-server](https://github.com/LoudlyDawn2108/epoll-echo-server), [pdfest](https://github.com/LoudlyDawn2108/pdfest), [init.lua](https://github.com/LoudlyDawn2108/init.lua)
+
+**Stack**: TypeScript, Java, C#, Python, Dart, Rust · React, SolidJS, Next.js, Flutter · Node.js, NestJS, Spring Boot, ASP.NET Core · Kafka, PostgreSQL, SQLite, Redis · Docker, Kubernetes · Neovim
+
+<sub>All the art is drawn by <a href="tools/gen_assets.py"><code>tools/gen_assets.py</code></a>, one pixel rect at a time.</sub>
+
+</details>

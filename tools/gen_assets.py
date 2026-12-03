@@ -1,926 +1,573 @@
 #!/usr/bin/env python3
-"""Draws the pixel-art SVGs used by the profile README.
+"""A day in Hanoi, from dawn to night: the pixel art behind the profile README.
 
-    python3 tools/gen_assets.py        # writes into assets/
+    python3 tools/gen_assets.py        # rewrites every SVG in assets/
 
-Everything is plain SVG with CSS and SMIL animation: no scripts, no web fonts,
-no external requests. That is what GitHub allows inside an <img>, so the art
-renders the same everywhere and never depends on a third-party service.
+Every image is plain SVG built from pixel rects and animated with CSS and SMIL.
+No fonts, no scripts, no network requests, so it renders the same inside
+GitHub's <img> sandbox. Shapes live in pixel.py, the project animations in illos.py.
 """
 from __future__ import annotations
 
-import math
 import random
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from illos import (illo_ailish, illo_bedge, illo_fantasticcode, illo_jobup, illo_pixelverse,  # noqa: E402
+                   illo_provibe, illo_streamflix, illo_tcrx)
+from pixel import *  # noqa: E402,F403
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
-
-SANS = "'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Ubuntu,Arial,sans-serif"
-MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
-REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
-
-# Dawn palette
-INK = "#0a0c24"
-CREAM = "#fff4e2"
-AMBER = "#ffb454"
-PINK = "#ff6b9a"
-VIOLET = "#a78bfa"
-TEAL = "#5eead4"
-SKY = "#7dd3fc"
-CORAL = "#ff8a65"
-GOOD, OK, BAD = "#4ade80", "#facc15", "#f87171"
-
-# ------------------------------------------------------------------ pixel font
-_FONT_SRC = {
-    "A": ".###. #...# #...# ##### #...# #...# #...#",
-    "B": "####. #...# #...# ####. #...# #...# ####.",
-    "C": ".###. #...# #.... #.... #.... #...# .###.",
-    "D": "####. #...# #...# #...# #...# #...# ####.",
-    "E": "##### #.... #.... ####. #.... #.... #####",
-    "F": "##### #.... #.... ####. #.... #.... #....",
-    "G": ".###. #...# #.... #.### #...# #...# .####",
-    "H": "#...# #...# #...# ##### #...# #...# #...#",
-    "I": ".###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.",
-    "J": "..### ...#. ...#. ...#. ...#. #..#. .##..",
-    "K": "#...# #..#. #.#.. ##... #.#.. #..#. #...#",
-    "L": "#.... #.... #.... #.... #.... #.... #####",
-    "M": "#...# ##.## #.#.# #.#.# #...# #...# #...#",
-    "N": "#...# #...# ##..# #.#.# #..## #...# #...#",
-    "O": ".###. #...# #...# #...# #...# #...# .###.",
-    "P": "####. #...# #...# ####. #.... #.... #....",
-    "Q": ".###. #...# #...# #...# #.#.# #..#. .##.#",
-    "R": "####. #...# #...# ####. #.#.. #..#. #...#",
-    "S": ".#### #.... #.... .###. ....# ....# ####.",
-    "T": "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..",
-    "U": "#...# #...# #...# #...# #...# #...# .###.",
-    "V": "#...# #...# #...# #...# #...# .#.#. ..#..",
-    "W": "#...# #...# #...# #.#.# #.#.# #.#.# .#.#.",
-    "X": "#...# #...# .#.#. ..#.. .#.#. #...# #...#",
-    "Y": "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..",
-    "Z": "##### ....# ...#. ..#.. .#... #.... #####",
-    "0": ".###. #...# #..## #.#.# ##..# #...# .###.",
-    "1": "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",
-    "2": ".###. #...# ....# ...#. ..#.. .#... #####",
-    "3": "####. ....# ....# .###. ....# ....# ####.",
-    "4": "...#. ..##. .#.#. #..#. ##### ...#. ...#.",
-    "5": "##### #.... ####. ....# ....# #...# .###.",
-    "6": ".###. #.... #.... ####. #...# #...# .###.",
-    "7": "##### ....# ...#. ..#.. .#... .#... .#...",
-    "8": ".###. #...# #...# .###. #...# #...# .###.",
-    "9": ".###. #...# #...# .#### ....# ....# .###.",
-    " ": "..... ..... ..... ..... ..... ..... .....",
-    ".": "..... ..... ..... ..... ..... ..... ..#..",
-    ",": "..... ..... ..... ..... ..... ..#.. .#...",
-    "-": "..... ..... ..... .###. ..... ..... .....",
-    ">": ".#... ..#.. ...#. ....# ...#. ..#.. .#...",
-    "_": "..... ..... ..... ..... ..... ..... #####",
-    "!": "..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..",
-    "'": "..#.. ..#.. ..... ..... ..... ..... .....",
-    "·": "..... ..... ..... ..#.. ..... ..... .....",
-    "/": "....# ....# ...#. ..#.. .#... #.... #....",
-    "+": "..... ..#.. ..#.. ##### ..#.. ..#.. .....",
-    ":": "..... ..#.. ..... ..... ..... ..#.. .....",
-    "?": ".###. #...# ....# ...#. ..#.. ..... ..#..",
-}
-GLYPHS = {k: v.split() for k, v in _FONT_SRC.items()}
-ADV = 6  # glyph cell advance (5 wide + 1 gap)
+BASE_CSS = ".a{transform-box:fill-box}" + PULSE_CSS + TWINKLE_CSS
+BLINK_CSS = ".blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}"
 
 
-def num(v: float) -> str:
-    s = f"{v:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("", "-0") else s
-
-
-def esc(s: str) -> str:
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-
-def rects_to_d(rects) -> str:
-    return "".join(f"M{num(x)} {num(y)}h{num(w)}v{num(h)}h{num(-w)}z" for x, y, w, h in rects)
-
-
-def bitmap_rects(rows, x0, y0, p, on="#"):
-    """Merge each row of a bitmap into horizontal runs -> rects."""
-    out = []
-    for r, row in enumerate(rows):
-        c = 0
-        while c < len(row):
-            if row[c] in on:
-                s = c
-                while c < len(row) and row[c] in on:
-                    c += 1
-                out.append((x0 + s * p, y0 + r * p, (c - s) * p, p))
-            else:
-                c += 1
-    return out
-
-
-def text_rects(text, x0, y0, p):
-    out = []
-    for i, ch in enumerate(text.upper()):
-        out += bitmap_rects(GLYPHS.get(ch, GLYPHS["?"]), x0 + i * ADV * p, y0, p)
-    return out
-
-
-def text_d(text, x0, y0, p) -> str:
-    return rects_to_d(text_rects(text, x0, y0, p))
-
-
-def text_w(text, p) -> float:
-    return (len(text) * ADV - 1) * p
-
-
-def svg_open(w, h, label, extra=""):
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
-        f'role="img" aria-label="{esc(label)}"{extra}><title>{esc(label)}</title>'
-    )
-
-
-def write(name: str, svg: str):
-    OUT.mkdir(parents=True, exist_ok=True)
+def write(name, parts):
+    svg = "".join(parts)
     (OUT / name).write_text(svg, encoding="utf-8")
-    print(f"  {name:<22} {len(svg.encode()) / 1024:6.1f} KB")
+    print(f"  {name:<24} {len(svg.encode()) / 1024:6.1f} KB")
 
 
-# ------------------------------------------------------------------ scenery
-def interp(points, x):
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        if x0 <= x <= x1:
-            t = (x - x0) / (x1 - x0)
-            t = (1 - math.cos(t * math.pi)) / 2
-            return y0 + (y1 - y0) * t
-    return points[-1][1]
+def seed(text):
+    return sum(ord(c) * (i + 1) for i, c in enumerate(text))
 
 
-def ridge(points, width, p, seed, jitter):
-    rng = random.Random(seed)
-    tops, n = [], 0.0
-    for i in range(width // p):
-        n = max(-jitter, min(jitter, n + rng.uniform(-jitter, jitter) * 0.6))
-        y = interp(points, i * p + p / 2) + n
-        tops.append(round(y / p) * p)
-    return tops
-
-
-def ridge_d(tops, p, bottom, rim=False):
-    rects, i = [], 0
-    while i < len(tops):
-        j = i
-        while j + 1 < len(tops) and tops[j + 1] == tops[i]:
-            j += 1
-        h = p if rim else bottom - tops[i]
-        rects.append((i * p, tops[i], (j - i + 1) * p, h))
-        i = j + 1
-    return rects_to_d(rects)
-
-
-def disc_cells(cx, cy, r0, r1, p, span):
-    """Cells whose centre lies in r0 < d <= r1, grouped into row runs."""
-    rows = {}
-    for gy in range(int(cy - span), int(cy + span), p):
-        for gx in range(int(cx - span), int(cx + span), p):
-            d = math.hypot(gx + p / 2 - cx, gy + p / 2 - cy)
-            if r0 < d <= r1:
-                rows.setdefault(gy, []).append(gx)
-    rects = []
-    for gy, xs in rows.items():
-        xs.sort()
-        s = prev = xs[0]
-        for x in xs[1:] + [None]:
-            if x is not None and x == prev + p:
-                prev = x
-                continue
-            rects.append((s, gy, prev - s + p, p))
-            if x is not None:
-                s = prev = x
-    return rects_to_d(rects)
-
-
-CLOUD_A = [
-    "......###.........",
-    "....#######..##...",
-    "..############....",
-    ".###############..",
-    "##################",
-]
-CLOUD_B = [
-    "....####....",
-    "..########..",
-    ".##########.",
-    "############",
-]
-BIRD_UP = ["#.....#", ".#...#.", "..#.#..", "...#..."]
-BIRD_DN = [".......", "...#...", ".##.##.", "#.....#"]
-
-
-def cloud(rows, x, y, p):
-    shades = ["#ffd9c2", "#ffc6b4", "#f4a3ae", "#e28aa3", "#b8628f"]
-    n = len(rows)
-    out = []
-    for r, row in enumerate(rows):
-        col = shades[min(len(shades) - 1, round(r * (len(shades) - 1) / max(1, n - 1)))]
-        out.append(f'<path fill="{col}" d="{rects_to_d(bitmap_rects([row], x, y + r * p, p))}"/>')
-    return "".join(out)
-
-
-# ------------------------------------------------------------------ banner
-def banner():
-    W, H, P = 1200, 360, 5
-    HORIZON = 260
-    rng = random.Random(2108)
-    s = [svg_open(W, H, "Pixel-art sunrise over mountains and a lake. Hi there, I'm LoudlyDawn.")]
-
-    css = """
-.st{animation:tw 3.2s ease-in-out infinite}
-@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
-.sun{animation:rise 6s cubic-bezier(.2,.7,.2,1) both}
-@keyframes rise{from{transform:translateY(90px)}to{transform:none}}
-.halo{animation:glow 4s ease-in-out infinite}
-@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
-.drift{animation:drift linear infinite}
-@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-1520px)}}
-.bob{animation:bob 2.4s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.fa{animation:fa .5s steps(1) infinite}.fb{animation:fb .5s steps(1) infinite}
-@keyframes fa{0%{opacity:1}50%{opacity:0}}@keyframes fb{0%{opacity:0}50%{opacity:1}}
-.night{animation:night 6s ease-out both}
-@keyframes night{from{opacity:.62}to{opacity:0}}
-.ltr{animation:drop .7s cubic-bezier(.3,1.7,.5,1) both}
-@keyframes drop{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
-.shine{animation:sweep 7s ease-in-out 2.5s infinite both}
-@keyframes sweep{0%{transform:translateX(-160px)}55%,100%{transform:translateX(760px)}}
-.ref{animation:shim 2.6s ease-in-out infinite}
-@keyframes shim{0%,100%{opacity:.95;transform:translateX(0)}50%{opacity:.35;transform:translateX(7px)}}
-.reflect{animation:fadein 3s ease-out 2.5s both}
-@keyframes fadein{from{opacity:0}to{opacity:1}}
-"""
-    s.append(f"<style>{css}{REDUCED}</style>")
-
-    # ---- defs: clip, sky dither patterns, ridges, name gradient
-    bands = [(0, "#0a0c24"), (45, "#11102f"), (85, "#1a143d"), (115, "#26184c"), (140, "#3a1d58"),
-             (160, "#57235f"), (180, "#7d2b64"), (200, "#a63663"), (215, "#cf4b5e"), (230, "#ec6c55"),
-             (245, "#f8964e"), (255, "#ffc05a")]
-    defs = ['<defs><clipPath id="frame"><rect width="1200" height="360" rx="22"/></clipPath>',
-            f'<clipPath id="lake"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}"/></clipPath>']
-    for k in range(1, len(bands)):
-        col = bands[k][1]
-        defs.append(f'<pattern id="d{k}" width="10" height="10" patternUnits="userSpaceOnUse">'
-                    f'<rect width="5" height="5" fill="{col}"/><rect x="5" y="5" width="5" height="5" fill="{col}"/></pattern>')
-
-    far = ridge([(0, 232), (90, 216), (170, 224), (270, 206), (370, 220), (470, 202), (560, 190), (640, 206),
-                 (720, 192), (790, 166), (860, 204), (930, 240), (990, 214), (1060, 176), (1120, 168), (1200, 196)],
-                W, P, 7, 7)
-    mid = ridge([(0, 242), (100, 230), (220, 240), (330, 228), (450, 238), (600, 224), (700, 236), (820, 222),
-                 (900, 242), (960, 248), (1040, 230), (1140, 216), (1200, 228)], W, P, 11, 5)
-    near = ridge([(0, 254), (120, 248), (260, 254), (400, 246), (560, 252), (700, 247), (850, 254), (1000, 250),
-                  (1100, 244), (1200, 252)], W, P, 13, 3)
-    defs.append(f'<path id="rf" d="{ridge_d(far, P, HORIZON)}"/>')
-    defs.append(f'<path id="rm" d="{ridge_d(mid, P, HORIZON)}"/>')
-    defs.append(f'<path id="rn" d="{ridge_d(near, P, HORIZON)}"/>')
-
-    NX, NY, NP = 72, 62, 9
-    name = "LOUDLYDAWN"
-    defs.append(f'<linearGradient id="ng" x1="0" y1="{NY}" x2="0" y2="{NY + 7 * NP}" gradientUnits="userSpaceOnUse">'
-                '<stop offset="0" stop-color="#fff7e0"/><stop offset=".55" stop-color="#ffd59a"/>'
-                '<stop offset="1" stop-color="#ff9c6a"/></linearGradient>')
-    defs.append(f'<clipPath id="nc"><path d="{text_d(name, NX, NY, NP)}"/></clipPath>')
-
-    # typing phrases
-    TP, TX, TY = 3, 72, 152
-    tx0 = TX + 2 * ADV * TP
-    phrases = ["BUILDING DISTRIBUTED BACKENDS", "SHIPPING REAL-TIME APPS",
-               "MAKING PDFS READ THEMSELVES ALOUD", "WRITING TOOLS I USE EVERY DAY"]
+def typing(phrases, x, y, p, color, cursor, prompt_color):
+    """Phrases typed and erased in a loop (SMIL, discrete steps)."""
+    x0 = x + 2 * ADV * p
     tc, hold, te, gap = 0.07, 1.9, 0.03, 0.4
-    events, t = [], 0.0
-    per_phrase = []
+    per, allev, t = [], [], 0.0
     for ph in phrases:
-        n, step = len(ph), ADV * TP
+        n, step = len(ph), ADV * p
         ev = [(t + k * tc, k * step) for k in range(1, n + 1)]
         e0 = t + n * tc + hold
         ev += [(e0 + k * te, (n - k) * step) for k in range(1, n + 1)]
-        per_phrase.append(ev)
-        events += ev
+        per.append(ev)
+        allev += ev
         t = e0 + n * te + gap
     T = t
 
     def smil(ev, base):
-        times = ["0"] + [f"{a / T:.4f}" for a, _ in ev]
-        vals = [num(base)] + [num(base + v) for _, v in ev]
-        return ";".join(times), ";".join(vals)
+        return (";".join(["0"] + [f"{a / T:.4f}" for a, _ in ev]),
+                ";".join([num(base)] + [num(base + v) for _, v in ev]))
 
-    for i, ev in enumerate(per_phrase):
+    out = [f'<path fill="{prompt_color}" d="{text_d(">", x, y, p)}"/>', "<defs>"]
+    for i, ev in enumerate(per):
         kt, vals = smil(ev, 0)
-        defs.append(f'<clipPath id="t{i}"><rect x="{tx0}" y="{TY - 3}" height="{7 * TP + 6}" width="0">'
-                    f'<animate attributeName="width" dur="{T:.2f}s" repeatCount="indefinite" calcMode="discrete" '
-                    f'keyTimes="{kt}" values="{vals}"/></rect></clipPath>')
-    defs.append("</defs>")
-    s += defs
+        out.append(f'<clipPath id="ty{i}"><rect x="{x0}" y="{y - 3 * p}" height="{10 * p}" width="0">'
+                   f'<animate attributeName="width" dur="{T:.2f}s" repeatCount="indefinite" calcMode="discrete" '
+                   f'keyTimes="{kt}" values="{vals}"/></rect></clipPath>')
+    out.append("</defs>")
+    for i, ph in enumerate(phrases):
+        out.append(f'<g clip-path="url(#ty{i})"><path fill="{color}" d="{text_d(ph, x0, y, p)}"/></g>')
+    kt, xs = smil(sorted(allev), x0)
+    out.append(f'<rect x="{x0}" y="{y}" width="{4 * p}" height="{7 * p}" fill="{cursor}">'
+               f'<animate attributeName="x" dur="{T:.2f}s" repeatCount="indefinite" calcMode="discrete" '
+               f'keyTimes="{kt}" values="{xs}"/>'
+               '<animate attributeName="opacity" values="1;0" dur="1s" calcMode="discrete" repeatCount="indefinite"/>'
+               "</rect>")
+    return "".join(out)
+
+
+def clock(x, y, time, p=4, label=None):
+    """Little LED clock plate. The colon blinks."""
+    w = text_w(time, p) + 6 * p
+    h = 13 * p + (9 if label else 0)
+    hh, mm = time.split(":")
+    out = [f'<path fill="{INK}" d="{rects_to_d([(x + p, y, w - 2 * p, h), (x, y + p, w, h - 2 * p)])}"/>',
+           f'<rect x="{x + p}" y="{y + p}" width="{w - 2 * p}" height="{h - 2 * p}" fill="#140f26"/>',
+           f'<path fill="#ffcf6e" d="{text_d(hh + " " + mm, x + 3 * p, y + 3 * p, p)}"/>',
+           f'<path class="blink" fill="#ffcf6e" d="{text_d(":", x + 3 * p + 2 * ADV * p, y + 3 * p, p)}"/>']
+    if label:
+        out.append(f'<path fill="#a99bd1" d="{text_d(label, x + w / 2 - text_w(label, 2) / 2, y + 10 * p + 4, 2)}"/>')
+    return "".join(out), w, h
+
+
+BIRD_UP = ["#.....#", ".#...#.", "..#.#..", "...#..."]
+BIRD_DN = [".......", "...#...", ".##.##.", "#.....#"]
+BANANA = ["...g......g...", "..ggg....ggg..", ".gg.gg..gg.gg.", "gg...gggg...gg", "g.....gg.....g",
+          "......tt......", "......tt......", "......tt......", "......tt......"]
+BOAT = ["......n.......", ".....nnn......", "....nnnnn.....", ".....bbb......", ".....bbb...p..",
+        "hhhhhhhhhhhhp.", ".hhhhhhhhhhh..", "..hhhhhhhhh..."]
+
+
+# ------------------------------------------------------------------ 05:30 hero
+def hero():
+    W, H, P = 1200, 450, 3
+    HZ, DECK = 300, 285
+    rng = random.Random(530)
+    s = [svg_open(W, H, "05:30 in Hanoi: sunrise behind Long Bien Bridge, a train crossing the Red River and a "
+                        "rooster crowing on a riverbank post. Good morning, I'm LoudlyDawn.")]
+    s.append("<style>" + BASE_CSS + BLINK_CSS + """
+.sun{animation:rise 7s cubic-bezier(.2,.7,.2,1) both}@keyframes rise{from{transform:translateY(110px)}to{transform:none}}
+.halo{animation:glow 4s ease-in-out infinite}@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
+.drift{animation:drift linear infinite}@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-1560px)}}
+.train{animation:train 18s linear infinite}@keyframes train{from{transform:translateX(-420px)}to{transform:translateX(1260px)}}
+.bob{animation:bob 3.2s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.sail{animation:sail 50s linear infinite alternate}@keyframes sail{from{transform:translateX(0)}to{transform:translateX(-220px)}}
+.ref{animation:shim 2.6s ease-in-out infinite}@keyframes shim{0%,100%{opacity:.95;transform:translateX(0)}50%{opacity:.35;transform:translateX(6px)}}
+.night{animation:night 6s ease-out both}@keyframes night{from{opacity:.6}to{opacity:0}}
+.ltr{animation:drop .7s cubic-bezier(.3,1.7,.5,1) both}@keyframes drop{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
+.cA{animation:ca 5s steps(1) infinite}@keyframes ca{0%{opacity:1}60%{opacity:0}92%{opacity:1}}
+.cB{animation:cb 5s steps(1) infinite}@keyframes cb{0%{opacity:0}60%{opacity:1}92%{opacity:0}}
+.fa{animation:fa .5s steps(1) infinite}.fb{animation:fb .5s steps(1) infinite}
+@keyframes fa{0%{opacity:1}50%{opacity:0}}@keyframes fb{0%{opacity:0}50%{opacity:1}}
+""" + REDUCED + "</style>")
+    s.append(f'<defs><clipPath id="frame"><rect width="{W}" height="{H}" rx="20"/></clipPath>'
+             f'<clipPath id="water"><rect y="{HZ}" width="{W}" height="{H - HZ}"/></clipPath>'
+             '<linearGradient id="ng" x1="0" y1="62" x2="0" y2="125" gradientUnits="userSpaceOnUse">'
+             '<stop offset="0" stop-color="#fff7e0"/><stop offset=".55" stop-color="#ffd59a"/>'
+             '<stop offset="1" stop-color="#ff9c6a"/></linearGradient></defs>')
     s.append('<g clip-path="url(#frame)">')
-
-    # ---- sky
-    for k, (y, col) in enumerate(bands):
-        y1 = bands[k + 1][0] if k + 1 < len(bands) else HORIZON
-        s.append(f'<rect y="{y}" width="{W}" height="{y1 - y}" fill="{col}"/>')
-    for k in range(1, len(bands)):
-        s.append(f'<rect y="{bands[k][0] - 10}" width="{W}" height="10" fill="url(#d{k})"/>')
-
-    # ---- stars (kept out of the text)
-    keep_out = [(60, 22, 640, 140), (60, 140, 730, 182)]
-    stars = []
-    while len(stars) < 70:
-        x, y = rng.randrange(0, W, P), rng.randrange(5, 140, P)
-        if any(a <= x <= c and b <= y <= d for a, b, c, d in keep_out):
-            continue
-        if rng.random() > 1.1 - y / 150:  # thinner towards the horizon
-            stars.append((x, y))
-    for x, y in stars:
-        big = rng.random() < 0.18
-        delay = rng.uniform(0, 3.2)
-        dur = rng.uniform(2.4, 4.4)
-        d = rects_to_d([(x - P, y, 3 * P, P), (x, y - P, P, 3 * P)]) if big else rects_to_d([(x, y, P, P)])
-        s.append(f'<path class="st" style="animation-delay:-{delay:.2f}s;animation-duration:{dur:.2f}s" '
-                 f'fill="#fff3c4" d="{d}"/>')
-
-    # ---- sun
-    SX, SY, SR = 930, 252, 58
-    s.append('<g class="sun"><g class="halo">')
-    s.append(f'<path fill="#ffd48a" fill-opacity=".14" d="{disc_cells(SX, SY, SR + 16, SR + 34, P, SR + 40)}"/>')
-    s.append(f'<path fill="#ffd48a" fill-opacity=".3" d="{disc_cells(SX, SY, SR, SR + 16, P, SR + 40)}"/>')
-    s.append("</g>")
-    s.append(f'<path fill="#ffbf5e" d="{disc_cells(SX, SY, SR * .8, SR, P, SR + 5)}"/>')
-    s.append(f'<path fill="#ffe08a" d="{disc_cells(SX, SY, SR * .55, SR * .8, P, SR + 5)}"/>')
-    s.append(f'<path fill="#fff6d8" d="{disc_cells(SX, SY, -1, SR * .55, P, SR + 5)}"/>')
-    s.append("</g>")
-
-    # ---- clouds and birds
-    for rows, y, p, dur, delay in [(CLOUD_A, 96, 5, 95, 18), (CLOUD_B, 62, 4, 120, 70),
-                                   (CLOUD_B, 128, 4, 80, 52), (CLOUD_A, 34, 3, 140, 100)]:
+    s.append(sky("hs", [(0, "#1b1640"), (36, "#2a1a52"), (72, "#45205f"), (105, "#6a2a66"), (135, "#93355f"),
+                        (162, "#bd4a5c"), (189, "#dc6553"), (213, "#ee864f"), (237, "#f8a755"), (258, "#ffc565"),
+                        (279, "#ffdb86")], 0, W, HZ, P))
+    s.append(stars(rng, 34, (0, 3, W, 96), P, keep_out=[(50, 20, 700, 200), (980, 10, 1200, 110)]))
+    SX, SY, SR = 810, 300, 66
+    s.append('<g class="sun"><g class="halo">'
+             f'<path fill="#ffe3a0" fill-opacity=".16" d="{disc(SX, SY, SR + 18, SR + 40, P)}"/>'
+             f'<path fill="#ffe3a0" fill-opacity=".32" d="{disc(SX, SY, SR, SR + 18, P)}"/></g>'
+             f'<path fill="#ffc35e" d="{disc(SX, SY, SR * .8, SR, P)}"/>'
+             f'<path fill="#ffe08a" d="{disc(SX, SY, SR * .55, SR * .8, P)}"/>'
+             f'<path fill="#fff6d8" d="{disc(SX, SY, -1, SR * .55, P)}"/></g>')
+    for rows, y, p, dur, delay in [(CLOUD, 108, 5, 100, 22), (CLOUD_S, 66, 4, 130, 75), (CLOUD_S, 150, 4, 85, 50)]:
         s.append(f'<g class="drift" style="animation-duration:{dur}s;animation-delay:-{delay}s">'
-                 f'{cloud(rows, 1230, y, p)}</g>')
-    for y, dur, delay, bob in [(112, 38, 6, 0), (124, 38, 6.6, .4), (100, 44, 30, .9)]:
-        x = 1230
-        up = rects_to_d(bitmap_rects(BIRD_UP, x, y, 3))
-        dn = rects_to_d(bitmap_rects(BIRD_DN, x, y, 3))
-        s.append(f'<g class="drift" style="animation-duration:{dur}s;animation-delay:-{delay}s">'
-                 f'<g class="bob" style="animation-delay:-{bob}s" fill="#2b1840">'
-                 f'<path class="fa" d="{up}"/><path class="fb" d="{dn}"/></g></g>')
-
-    # ---- mountains
-    s.append('<use href="#rf" fill="#3b2560"/>')
-    s.append(f'<path fill="#6a3d7d" d="{ridge_d(far, P, HORIZON, rim=True)}"/>')
-    s.append('<use href="#rm" fill="#24183f"/>')
-    s.append(f'<path fill="#45295e" d="{ridge_d(mid, P, HORIZON, rim=True)}"/>')
-    s.append('<use href="#rn" fill="#150e2b"/>')
-
-    # ---- lake
-    for y, h, col in [(HORIZON, 30, "#1c1238"), (HORIZON + 30, 30, "#160e2e"), (HORIZON + 60, 40, "#100a22")]:
-        s.append(f'<rect y="{y}" width="{W}" height="{h}" fill="{col}"/>')
-    s.append('<g clip-path="url(#lake)" opacity=".22">'
-             f'<use href="#rf" fill="#6a3d7d" transform="matrix(1 0 0 -1 0 {2 * HORIZON})"/>'
-             f'<use href="#rm" fill="#45295e" transform="matrix(1 0 0 -1 0 {2 * HORIZON})"/></g>')
-    s.append(f'<rect y="{HORIZON}" width="{W}" height="{P}" fill="#cf4b5e" opacity=".45"/>')
-    s.append('<g class="reflect">')
-    for i, w in enumerate([130, 104, 116, 84, 70, 52, 40, 26, 14]):
-        col = "#ffcf6e" if i % 2 == 0 else "#ff9f5a"
-        y = HORIZON + 5 + i * 10
-        s.append(f'<rect class="ref" style="animation-delay:-{i * .3:.1f}s" x="{SX - w // 2}" y="{y}" '
-                 f'width="{w}" height="{P}" fill="{col}"/>')
-    s.append("</g>")
-    for _ in range(26):
-        x, y = rng.randrange(0, W, P), rng.randrange(HORIZON + 10, H - 5, P)
-        if abs(x - SX) < 90:
-            continue
-        w = rng.choice([10, 15, 20, 25])
-        s.append(f'<rect class="ref" style="animation-delay:-{rng.uniform(0, 2.6):.2f}s" x="{x}" y="{y}" '
-                 f'width="{w}" height="{P}" fill="#7a4a8f" opacity=".6"/>')
-
+                 f'{cloud(rows, 1240, y, p, ["#ffd9c2", "#ffc6b4", "#f4a3ae", "#e28aa3", "#b8628f"])}</g>')
+    for y, dur, delay in [(120, 40, 8), (132, 40, 8.7), (104, 46, 30)]:
+        up, dn = rects_to_d(bitmap_rects(BIRD_UP, 1240, y, 3)), rects_to_d(bitmap_rects(BIRD_DN, 1240, y, 3))
+        s.append(f'<g class="drift" style="animation-duration:{dur}s;animation-delay:-{delay}s" fill="#2b1840">'
+                 f'<path class="fa" d="{up}"/><path class="fb" d="{dn}"/></g>')
+    s.append(tube_houses(random.Random(7), 0, W, HZ, P, 4, 13, "#7a3d66", tank="#94507a"))
+    for bx in (540, 600, 655, 1090, 1140):
+        s.append(sprite(BANANA, {"g": "#5e2f5a", "t": "#5e2f5a"}, bx, HZ - 27, P))
+    s.append(sky("hw", [(HZ, "#d9776a"), (318, "#b85a63"), (342, "#8e4559"), (372, "#66334f")], 0, W, H, P))
+    br = bridge("lb", -60, 1260, DECK, 201, 84, 27, P,
+                {"truss": "#3a2232", "chord": "#2a1726", "deck": "#2a1726", "pier": "#5a3b52", "pier_hi": "#7a5470"},
+                HZ, pier_depth=36)
+    s.append(f'<defs>{br["defs"]}<g id="lbs">{br["piers"]}{br["lattice"]}{br["frame"]}</g></defs>')
+    s.append(f'<g clip-path="url(#water)" opacity=".2"><use href="#lbs" transform="matrix(1 0 0 -1 0 {2 * HZ})"/></g>')
+    for i, w in enumerate([138, 114, 120, 90, 72, 54, 39, 24, 12]):
+        s.append(f'<rect class="ref" style="animation-delay:-{i * .3:.1f}s" x="{SX - w // 2}" y="{HZ + 3 + i * 9}" '
+                 f'width="{w}" height="{P}" fill="{"#ffcf6e" if i % 2 == 0 else "#ff9f5a"}"/>')
+    for _ in range(24):
+        x, y = rng.randrange(0, W, P), rng.randrange(HZ + 12, 400, P)
+        if abs(x - SX) > 100:
+            s.append(f'<rect class="ref" style="animation-delay:-{rng.uniform(0, 2.6):.2f}s" x="{x}" y="{y}" '
+                     f'width="{rng.choice([9, 15, 21])}" height="{P}" fill="#f0a08a" opacity=".45"/>')
+    s.append(br["piers"] + br["lattice"])
+    s.append(f'<g class="train">{train(0, DECK, P)}</g>')
+    s.append(br["frame"])
+    s.append(f'<g class="sail"><g class="bob">'
+             f'{sprite(BOAT, {"n": "#f2dfa8", "b": "#3a2a4a", "h": "#3b2416", "p": "#5a3a22"}, 1010, 354, P)}</g></g>')
+    s.append(f'<rect y="405" width="{W}" height="{H - 405}" fill="#24163a"/>')
+    tufts = [(x, 402, P, P) for x in range(0, W, P * 4) if rng.random() < .5]
+    tufts += [(x, 399, P, 2 * P) for x in range(0, W, P * 7) if rng.random() < .35]
+    s.append(f'<path fill="#3a2550" d="{rects_to_d(tufts)}"/>')
+    s.append(f'<rect x="84" y="356" width="15" height="{H - 356}" fill="#5a3a2c"/>'
+             f'<rect x="84" y="356" width="3" height="{H - 356}" fill="#7a5240"/>')
+    s.append(f'<g class="cA">{rooster(48, 276, 5, "stand")}</g>')
+    s.append(f'<g class="cB" opacity="0">{rooster(48, 276, 5, "crow")}</g>')
+    bub = "Ò Ó O O!"
+    bw, bx, by = text_w(bub, 3) + 30, 146, 206
+    tail = [(bx + 3, by, bw - 6, 51), (bx, by + 3, bw, 45), (bx - 9, by + 42, 12, 6), (bx - 15, by + 48, 9, 6)]
+    s.append(f'<g class="cB" opacity="0"><path fill="{INK}" d="{rects_to_d(tail)}"/>'
+             f'<rect x="{bx + 3}" y="{by + 3}" width="{bw - 6}" height="45" fill="{CREAM}"/>'
+             f'{ptext(bub, bx + 15, by + 21, 3, INK)}</g>')
     s.append(f'<rect class="night" width="{W}" height="{H}" fill="#060414" opacity="0"/>')
-
-    # ---- greeting + name
-    greeting = text_d("HI THERE, I'M", NX, 32, 3)
-    s.append(f'<path fill="#ffcf9e" d="{greeting}"/>')
-    for i, ch in enumerate(name):
+    s.append(ptext("GOOD MORNING, I'M", 60, 34, 3, "#ffd9b0"))
+    NX, NY, NP = 60, 62, 9
+    for i, ch in enumerate("LOUDLYDAWN"):
         x = NX + i * ADV * NP
         s.append(f'<g class="ltr" style="animation-delay:{.15 + i * .08:.2f}s">'
                  f'<path fill="#241238" d="{text_d(ch, x + 6, NY + 6, NP)}"/>'
                  f'<path fill="url(#ng)" d="{text_d(ch, x, NY, NP)}"/></g>')
-    s.append('<g clip-path="url(#nc)"><g class="shine">'
-             f'<rect x="40" y="{NY - 8}" width="46" height="{7 * NP + 16}" fill="#fff" opacity=".5" '
-             'transform="skewX(-20)"/></g></g>')
-
-    # ---- typing tagline
-    s.append(f'<path fill="#ff7aa2" d="{text_d(">", TX, TY, TP)}"/>')
-    for i, ph in enumerate(phrases):
-        s.append(f'<g clip-path="url(#t{i})"><path fill="#ffe7c8" d="{text_d(ph, tx0, TY, TP)}"/></g>')
-    kt, xs = smil(sorted(events), tx0)
-    s.append(f'<rect x="{tx0}" y="{TY}" width="{4 * TP}" height="{7 * TP}" fill="#ffbd59">'
-             f'<animate attributeName="x" dur="{T:.2f}s" repeatCount="indefinite" calcMode="discrete" '
-             f'keyTimes="{kt}" values="{xs}"/>'
-             '<animate attributeName="opacity" values="1;0" dur="1s" calcMode="discrete" repeatCount="indefinite"/>'
-             "</rect>")
-
+    s.append(typing(["SOFTWARE ENGINEER IN HANOI", "SHIPPING A FACTORY'S MES", "BUILDING TOOLS I USE DAILY",
+                     "UP BEFORE THE ROOSTER. SOMETIMES."], 60, 150, 3, "#ffe7c8", "#ffbd59", "#ff7aa2"))
+    c, cw, _ = clock(0, 0, "05:30", 4, "DAWN · HANOI")
+    s.append(f'<g transform="translate({W - cw - 28} 26)">{c}</g>')
     s.append("</g></svg>")
-    write("banner.svg", "".join(s))
+    write("hero.svg", s)
 
 
-# ------------------------------------------------------------------ cards
-CARD_BASE_CSS = ".a{transform-box:fill-box}"
+# ------------------------------------------------------------------ street-name plates
+def signs():
+    for slug, top, main, bottom in [("portfolio", "PHỐ", "PORTFOLIO", "LOUDLYDAWN2108.GITHUB.IO"),
+                                    ("bedge", "NGÕ", "BEDGE", "▸ TRY IT LIVE"),
+                                    ("repos", "PHỐ", "REPOS", "▸ EVERYTHING ELSE")]:
+        W, H, p = 400, 132, 4
+        s = [svg_open(W, H, f"{main.title()}: {bottom.strip('▸ ').lower()}, on a Hanoi street-name plate")]
+        s.append(f'<path fill="#0f1d3d" opacity=".55" d="{rects_to_d([(10, 8, W - 12, H - 10), (8, 10, W - 8, H - 14)])}"/>')
+        iw, ih = W - 8, H - 8
+        b = 3 * p
+        s.append(f'<path fill="#1f4ea3" d="{rects_to_d([(p, 0, iw - 2 * p, ih), (0, p, iw, ih - 2 * p)])}"/>')
+        s.append(f'<path fill="#ffffff" d="{rects_to_d([(b, b, iw - 2 * b, p), (b, ih - b - p, iw - 2 * b, p), (b, b, p, ih - 2 * b), (iw - b - p, b, p, ih - 2 * b)])}"/>')
+        bolts = [(b + 2 * p, b + 2 * p), (iw - b - 3 * p, b + 2 * p), (b + 2 * p, ih - b - 3 * p),
+                 (iw - b - 3 * p, ih - b - 3 * p)]
+        s.append(f'<path fill="#c9d3e6" d="{rects_to_d([(x, y, p, p) for x, y in bolts])}"/>')
+        s.append(ptext(top, iw / 2, 30, 2, "#ffffff", anchor="middle"))
+        s.append(ptext(main, iw / 2, 46, 5, "#ffffff", anchor="middle"))
+        s.append(ptext(bottom, iw / 2, 92, 2, "#dbe6ff", anchor="middle"))
+        s.append("</svg>")
+        write(f"sign-{slug}.svg", s)
 
 
-def card(slug, title, subtitle, lines, tags, accent, illo, badge=None, label=""):
-    W, H = 600, 300
-    illo_css, illo_svg = illo(accent)
-    s = [svg_open(W, H, label)]
-    s.append(f"<style>{CARD_BASE_CSS}{illo_css}"
-             ".pulse{animation:pl 1.6s ease-in-out infinite}@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}"
-             f"{REDUCED}</style>")
-    s.append('<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
-             '<stop offset="0" stop-color="#1b1435"/><stop offset="1" stop-color="#0e0a1e"/></linearGradient></defs>')
-    s.append(f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="url(#bg)" '
-             f'stroke="{accent}" stroke-opacity=".45" stroke-width="2"/>')
-    # pixel corner brackets
-    tl = bitmap_rects(["###", "#..", "#.."], 14, 14, 4)
-    br = bitmap_rects(["..#", "..#", "###"], W - 26, H - 26, 4)
-    s.append(f'<path fill="{accent}" opacity=".8" d="{rects_to_d(tl + br)}"/>')
-    # title with accent drop shadow
-    s.append(f'<path fill="{accent}" opacity=".55" d="{text_d(title, 35, 35, 4)}"/>')
-    s.append(f'<path fill="{CREAM}" d="{text_d(title, 32, 32, 4)}"/>')
-    if badge:
-        btxt, bcol = badge
-        bx = 32 + text_w(title, 4) + 18
-        dot = btxt.startswith("●")
-        btxt = btxt.lstrip("● ").upper()
-        bw = len(btxt) * 7.8 + (36 if dot else 22)
-        s.append(f'<rect x="{num(bx)}" y="34" width="{num(bw)}" height="24" rx="5" fill="{bcol}" fill-opacity=".14" '
-                 f'stroke="{bcol}" stroke-opacity=".6"/>')
-        tx = bx + 11
-        if dot:
-            s.append(f'<rect class="pulse" x="{num(bx + 11)}" y="42" width="8" height="8" fill="{bcol}"/>')
-            tx += 14
-        s.append(f'<text x="{num(tx)}" y="51" font-family="{MONO}" font-size="13" font-weight="700" '
-                 f'letter-spacing=".5" fill="{bcol}">{esc(btxt)}</text>')
-    s.append(f'<text x="32" y="92" font-family="{MONO}" font-size="15" fill="{accent}">// {esc(subtitle)}</text>')
-    for i, line in enumerate(lines):
-        s.append(f'<text x="32" y="{128 + i * 24}" font-family="{SANS}" font-size="17.5" fill="#dcd3f0">'
-                 f"{esc(line)}</text>")
-    x, y = 32, 214
-    for tag in tags:
-        w = len(tag) * 8.1 + 22
-        if x + w > W - 32:
-            x, y = 32, y + 34
-        s.append(f'<rect x="{num(x)}" y="{y}" width="{num(w)}" height="26" rx="5" fill="{accent}" fill-opacity=".1" '
-                 f'stroke="{accent}" stroke-opacity=".45"/>'
-                 f'<text x="{num(x + w / 2)}" y="{y + 18}" text-anchor="middle" font-family="{MONO}" font-size="13.5" '
-                 f'fill="{accent}">{esc(tag)}</text>')
-        x += w + 8
-    s.append(f'<text x="{W - 40}" y="{H - 30}" text-anchor="end" font-family="{MONO}" font-size="13" '
-             f'fill="#8f83b0">view repo →</text>')
-    s.append(f'<g transform="translate(446 26)">{illo_svg}</g>')
+# ------------------------------------------------------------------ time-of-day headers
+HEADERS = {
+    "plan": ("06:00", "TODAY'S PLAN", [(0, "#8fb8de"), (30, "#b9cfe6"), (57, "#e8cfd6"), (84, "#f7d9c4")],
+             ("sun", 1060, 92, 26), INK, "#ffffff", "#6f7fa6", "#c9d3e6", 0),
+    "work": ("09:00", "AT WORK", [(0, "#5fa8e0"), (36, "#86c0ea"), (69, "#b4daf4")],
+             ("sun", 1000, 40, 22), INK, "#ffffff", "#5a6e96", "#dfe6f2", 0),
+    "projects": ("14:00", "SIDE PROJECTS", [(0, "#2f86d6"), (39, "#4aa0e2"), (75, "#78bdee")],
+                 ("sun", 760, 30, 20), CREAM, INK, "#3f5687", "#cfdcf0", 0),
+    "menu": ("19:00", "TONIGHT'S MENU", [(0, "#3b2a6b"), (27, "#6b3277"), (51, "#b84a6e"), (75, "#ee7a56"),
+                                          (96, "#ffb35c")], ("sun", 1050, 112, 30), CREAM, INK, "#2a1a3e", None, .25),
+    "log": ("22:00", "COMMIT LOG", [(0, "#090b22"), (39, "#11123a"), (78, "#1b1a4c")],
+            ("moon", 1060, 42, 20), CREAM, "#05040f", "#06071a", None, .3),
+}
+
+
+def time_header(slug):
+    time, title, bands, (kind, cx, cy, r), fg, sh, roof, tank, lit = HEADERS[slug]
+    W, H, P = 1200, 120, 3
+    rng = random.Random(seed(slug))
+    s = [svg_open(W, H, f"{time}, {title.lower()}")]
+    s.append("<style>" + BASE_CSS + BLINK_CSS +
+             ".drift{animation:drift linear infinite}@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-1420px)}}"
+             + REDUCED + "</style>")
+    s.append(f'<defs><clipPath id="hf"><rect width="{W}" height="{H}" rx="14"/></clipPath></defs><g clip-path="url(#hf)">')
+    s.append(sky(f"k{slug}", bands, 0, W, H, P))
+    if kind == "sun":
+        s.append(f'<path fill="#fff3c4" fill-opacity=".35" d="{disc(cx, cy, r, r + 12, P)}"/>'
+                 f'<path fill="#fff0c0" d="{disc(cx, cy, -1, r, P)}"/>')
+    else:
+        s.append(stars(rng, 26, (0, 3, W, 80), P, keep_out=[(0, 0, 720, 90)]))
+        s.append(f'<path fill="#fff6d8" d="{disc(cx, cy, -1, r, P)}"/>'
+                 f'<path fill="#e9dfc0" d="{disc(cx - 6, cy - 4, -1, 5, P)}{disc(cx + 7, cy + 6, -1, 4, P)}"/>')
+    if lit == 0:
+        for y, p, dur, delay in [(24, 4, 70, 10), (54, 3, 90, 50)]:
+            s.append(f'<g class="drift" style="animation-duration:{dur}s;animation-delay:-{delay}s" opacity=".9">'
+                     f'{cloud(CLOUD_S, 1230, y, p, ["#ffffff", "#ffffff", "#e8f1fb", "#d5e4f5"])}</g>')
+    s.append(tube_houses(rng, 0, W, H, P, 4, 10, roof, tank=tank, window="#ffcf6e" if lit else None, lit=lit))
+    c, cw, _ = clock(20, 22, time, 4)
+    s.append(c)
+    s.append(ptext(title, 20 + cw + 24, 30, 5, fg, shadow=sh, off=4))
+    s.append("</g></svg>")
+    write(f"h-{slug}.svg", s)
+
+
+# ------------------------------------------------------------------ 06:00 notebook plan
+def plan():
+    W, H = 1200, 392
+    frame, iw, ih = paper_panel(W, H, 4, fill="#fdf9f0")
+    s = [svg_open(W, H, "Today's plan, handwritten in purple ink on a Vietnamese school notebook page: 05:30 wake up "
+                        "loudly. 07:00 software engineering at Thuyloi University. 09:00 keep a factory's MES running "
+                        "(ProVibe). 14:00 side projects. 19:00 sharpen the tools. 23:00 sleep, crossed out. "
+                        "02:00 OK, one more commit.")]
+    s.append("<style>" + BASE_CSS +
+             ".ck{transform-origin:50% 50%;animation:ck .4s steps(3) both}@keyframes ck{from{transform:scale(0)}}"
+             + REDUCED + "</style>")
+    fine = "".join(f'<rect x="{8 * k}" width="1" height="32"/><rect y="{8 * k}" width="32" height="1"/>'
+                   for k in (1, 2, 3))
+    s.append('<defs><pattern id="oli" width="32" height="32" patternUnits="userSpaceOnUse">'
+             f'<g fill="#e9e3f7">{fine}</g><rect width="1" height="32" fill="#c6bbe6"/>'
+             '<rect width="32" height="1" fill="#c6bbe6"/></pattern></defs>')
+    s.append(frame)
+    s.append(f'<rect x="4" y="4" width="{iw - 8}" height="{ih - 8}" fill="url(#oli)"/>')
+    s.append(f'<rect x="150" y="4" width="2" height="{ih - 8}" fill="#e46a6a"/>'
+             f'<rect x="156" y="4" width="2" height="{ih - 8}" fill="#e46a6a"/>')
+    purple, red = "#4b2a8c", "#cc3d3d"
+    title = "HÔM NAY:"
+    s.append(ptext(title, 184, 36, 4, purple))
+    s.append(f'<rect x="184" y="70" width="{text_w(title, 4)}" height="3" fill="{purple}" opacity=".5"/>')
+    rows = [("05:30", "WAKE UP. LOUDLY.", "done"), ("07:00", "SOFTWARE ENGINEERING @ THUYLOI UNIVERSITY", "done"),
+            ("09:00", "KEEP A FACTORY'S MES RUNNING (PROVIBE)", "done"), ("14:00", "SIDE PROJECTS, SEE BELOW", "done"),
+            ("19:00", "SHARPEN THE TOOLS", ""), ("23:00", "SLEEP", "strike"), ("02:00", "OK, ONE MORE COMMIT", "")]
+    for k, (t, task, state) in enumerate(rows):
+        y = 32 * (k + 4) - 23  # letters sit on the notebook's main lines
+        delay = .3 + k * .45
+        s.append(ptext(t, 40, y, 3, red))
+        # the pen writes left to right: a clip that grows one letter at a time, then stays
+        full = text_w(task, 3) + 24
+        steps = ";".join(num(min(full, i * 18)) for i in range(len(task) + 2))
+        s.append(f'<clipPath id="w{k}"><rect x="170" y="{y - 8}" height="40" width="0">'
+                 f'<animate attributeName="width" values="{steps}" calcMode="discrete" dur="{len(task) * .04:.2f}s" '
+                 f'begin="{delay:.2f}s" fill="freeze"/></rect></clipPath>')
+        s.append(f'<g clip-path="url(#w{k})">{ptext(task, 184, y, 3, purple)}')
+        if state == "strike":
+            s.append(f'<rect x="176" y="{y + 9}" width="{text_w(task, 3) + 18}" height="4" fill="{red}"/>')
+        s.append("</g>")
+        if state == "done":
+            s.append(f'<g class="a ck" style="animation-delay:{delay + .9:.2f}s">{ptext("✓", 1080, y, 3, "#2f7a4a")}</g>')
+    s.append(rooster(1078, 280, 4, "stand", outline="#ffffff"))
     s.append("</svg>")
-    write(f"card-{slug}.svg", "".join(s))
+    write("plan.svg", s)
 
 
-def illo_bedge(a):
-    rng = random.Random(1)
-    css = [".eq{transform-origin:50% 100%;animation:eq 1s ease-in-out infinite alternate}"
-           "@keyframes eq{from{transform:scaleY(.2)}to{transform:scaleY(1)}}"]
-    s = [f'<rect x="0" y="2" width="130" height="84" fill="{a}"/>',
-         '<rect x="4" y="6" width="58" height="76" fill="#f6ecd6"/>',
-         '<rect x="68" y="6" width="58" height="76" fill="#ecdfc3"/>',
-         '<rect x="62" y="2" width="6" height="84" fill="#6d4c2f"/>']
-    # highlighted sentence that walks down both pages
-    spots = [(8 if k < 6 else 72, 12 + (k % 6) * 11) for k in range(12)]
-    frames = "".join(f"{k * 100 / 12:.2f}%{{transform:translate({x - 8}px,{y - 12}px)}}" for k, (x, y) in enumerate(spots))
-    css.append(f".hl{{animation:hl 7.2s steps(1,end) infinite}}@keyframes hl{{{frames}}}")
-    s.append(f'<rect class="hl" x="6" y="10" width="54" height="9" fill="{a}" opacity=".55"/>')
-    for k in range(12):
-        x, y = spots[k]
-        w = rng.choice([38, 44, 50, 46, 30])
-        s.append(f'<rect x="{x}" y="{y + 2}" width="{w}" height="4" fill="#b8a888"/>')
-    for k in range(9):
-        s.append(f'<rect class="a eq" style="animation-delay:-{rng.uniform(0, 1):.2f}s;'
-                 f'animation-duration:{rng.uniform(.45, .9):.2f}s" x="{6 + k * 14}" y="96" width="8" height="32" '
-                 f'fill="{a}"/>')
-    return "".join(css), "".join(s)
-
-
-def illo_pixelverse(a):
-    rng = random.Random(4)
-    colors = [a, AMBER, VIOLET, TEAL, SKY, CREAM, "#ff5d5d"]
-    css = (".px{transform-origin:50% 50%;animation:pop 5s ease-out infinite}"
-           "@keyframes pop{0%{opacity:0;transform:scale(.3)}8%{opacity:1;transform:scale(1.25)}"
-           "14%{transform:scale(1)}72%{opacity:1}84%,100%{opacity:0;transform:scale(1)}}")
-    s = []
-    for r in range(8):
-        for c in range(8):
-            x, y = 2 + c * 16, 2 + r * 16
-            s.append(f'<rect x="{x}" y="{y}" width="14" height="14" fill="#2a2147"/>')
-            if rng.random() < .6:
-                s.append(f'<rect class="a px" style="animation-delay:-{rng.uniform(0, 6):.2f}s;'
-                         f'animation-duration:{rng.uniform(4, 7):.2f}s" x="{x}" y="{y}" width="14" height="14" '
-                         f'fill="{rng.choice(colors)}"/>')
-    return css, "".join(s)
-
-
-def illo_streamflix(a):
-    css = ".hub{transform-origin:50% 50%;animation:hub 2s ease-in-out infinite}@keyframes hub{50%{transform:scale(1.08)}}"
-    sats = [(6, 6, PINK), (102, 6, AMBER), (6, 102, TEAL), (102, 102, SKY)]
-    s = []
-    for x, y, _ in sats:
-        s.append(f'<path d="M65 65L{x + 11} {y + 11}" stroke="#5b4a8f" stroke-width="2" stroke-dasharray="4 4"/>')
-    for i, (x, y, col) in enumerate(sats):
-        path = f"M65 65L{x + 11} {y + 11}" if i % 2 else f"M{x + 11} {y + 11}L65 65"
-        s.append(f'<rect x="-3" y="-3" width="6" height="6" fill="{col}">'
-                 f'<animateMotion path="{path}" dur="1.6s" begin="{i * .4:.1f}s" repeatCount="indefinite"/></rect>')
-        s.append(f'<rect x="{x}" y="{y}" width="22" height="22" fill="{col}"/>'
-                 f'<rect x="{x + 4}" y="{y + 4}" width="14" height="14" fill="#1b1435" opacity=".35"/>')
-    play = ["#....", "##...", "###..", "####.", "###..", "##...", "#...."]
-    s.append(f'<g class="a hub"><rect x="43" y="43" width="44" height="44" fill="{a}"/>'
-             f'<path fill="{CREAM}" d="{rects_to_d(bitmap_rects(play, 58, 55, 3))}"/></g>')
-    return css, "".join(s)
-
-
-def illo_fantasticcode(a):
-    widths = [64, 92, 44, 70, 54, 30]
-    is_cmd = [True, False, False, True, False, False]
-    css = [".ln{transform-origin:0 50%}"]
-    s = [f'<rect x="1" y="4" width="128" height="120" fill="#0b0817" stroke="{a}" stroke-opacity=".5" stroke-width="2"/>',
-         '<rect x="2" y="5" width="126" height="16" fill="#1e1838"/>']
-    for i, col in enumerate([PINK, AMBER, TEAL]):
-        s.append(f'<rect x="{8 + i * 10}" y="10" width="6" height="6" fill="{col}"/>')
-    D = 6.0
-    for k, (w, cmd) in enumerate(zip(widths, is_cmd)):
-        y = 30 + k * 14
-        t0, t1 = 6 + k * 12, 6 + k * 12 + (10 if cmd else 3)
-        timing = "steps(6)" if cmd else "ease-out"
-        css.append(f".l{k}{{animation:l{k} {D}s {timing} infinite}}"
-                   f"@keyframes l{k}{{0%,{t0}%{{transform:scaleX(0)}}{t1}%,90%{{transform:scaleX(1)}}"
-                   f"94%,100%{{transform:scaleX(0)}}}}")
-        x = 18 if cmd else 8
-        if cmd:
-            s.append(f'<path fill="{a}" d="{rects_to_d(bitmap_rects([".#.", "..#", ".#."], 7, y, 2))}"/>')
-        fill = "#e9fffb" if cmd else a
-        op = "1" if cmd else ".55"
-        s.append(f'<rect class="a ln l{k}" x="{x}" y="{y}" width="{w}" height="6" fill="{fill}" opacity="{op}"/>')
-    s.append(f'<rect class="pulse" x="{8 + 30 + 4}" y="{30 + 5 * 14 - 1}" width="6" height="8" fill="{a}"/>')
-    return "".join(css), "".join(s)
-
-
-def illo_ailish(a):
-    rng = random.Random(9)
-    heights = [14, 26, 40, 58, 44, 72, 92, 66, 50, 74, 38, 24, 12]
-    scores = [GOOD, GOOD, GOOD, OK, GOOD, GOOD, BAD, OK, GOOD, GOOD, GOOD, OK, GOOD]
-    css = (".wv{transform-origin:50% 50%;animation:wv .9s ease-in-out infinite alternate}"
-           "@keyframes wv{from{transform:scaleY(.3)}to{transform:scaleY(1)}}"
-           ".ch{animation:ch 4.2s steps(1) infinite}@keyframes ch{0%{opacity:.2}12%,85%{opacity:1}}")
-    s = []
-    for k, (h, col) in enumerate(zip(heights, scores)):
-        s.append(f'<rect class="a wv" style="animation-delay:-{rng.uniform(0, .9):.2f}s" x="{2 + k * 10}" '
-                 f'y="{52 - h / 2}" width="6" height="{h}" fill="{col}"/>')
-    for k, col in enumerate([GOOD, GOOD, OK, GOOD, BAD, GOOD, GOOD]):
-        s.append(f'<rect class="ch" style="animation-delay:{k * .25:.2f}s" x="{3 + k * 18}" y="112" width="14" '
-                 f'height="14" fill="{col}"/>')
-    return css, "".join(s)
-
-
-def _quad_len(p0, c, p1, n=200):
-    pts = [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0],
-            (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1]) for t in (i / n for i in range(n + 1))]
-    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
-
-
-def illo_tcrx(a):
-    base = 104
-    xs = [6, 22, 55, 120]  # retry gaps 1 : 2 : 4
-    arcs, lens, d = [], [], f"M{xs[0]} {base}"
-    for x0, x1 in zip(xs, xs[1:]):
-        c = ((x0 + x1) / 2, base - (x1 - x0) * 0.85)
-        lens.append(_quad_len((x0, base), c, (x1, base)))
-        d += f"Q{num(c[0])} {num(c[1])} {x1} {base}"
-    total, travel = sum(lens), 0.72  # packet uses 72% of the loop, then rests on the check
-    hits, acc = [], 0.0
-    for L in lens:
-        acc += L
-        hits.append(acc / total * travel)
-    D = 4.5
-    css = (".hand{transform-origin:16.5px 16.5px;animation:hand 3s steps(12) infinite}"
-           "@keyframes hand{to{transform:rotate(360deg)}}")
-    s = []
-    # schedule clock
-    ring = ["...###...", ".##...##.", ".#.....#.", "#.......#", "#.......#", "#.......#", ".#.....#.",
-            ".##...##.", "...###..."]
-    s.append(f'<g transform="translate(90 0)"><path fill="{a}" d="{rects_to_d(bitmap_rects(ring, 3, 3, 3))}"/>'
-             f'<rect class="hand" x="15" y="7" width="3" height="10" fill="{CREAM}"/>'
-             f'<rect x="15" y="15" width="3" height="3" fill="{CREAM}"/></g>')
-    # queued courses
-    for k, w in enumerate([66, 52, 60]):
-        s.append(f'<rect x="2" y="{4 + k * 13}" width="{w}" height="8" fill="{a}" opacity="{.85 - k * .25:.2f}"/>')
-    s.append(f'<rect x="0" y="{base + 6}" width="130" height="2" fill="#3a2f5c"/>')
-    s.append(f'<path d="{d}" fill="none" stroke="{a}" stroke-width="2.5" stroke-dasharray="3 4" opacity=".85"/>')
-    xmark = ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
-    for x, t in zip(xs[1:3], hits[:2]):
-        s.append(f'<path fill="{BAD}" opacity=".35" d="{rects_to_d(bitmap_rects(xmark, x - 7, base - 7, 3))}">'
-                 f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" '
-                 f'keyTimes="0;{t - .01:.3f};{t:.3f};{t + .08:.3f};1" values=".35;.35;1;.35;.35"/></path>')
-    s.append(f'<path fill="{BAD}" opacity=".6" d="{rects_to_d(bitmap_rects(xmark, xs[0] - 7, base - 7, 3))}"/>')
-    check = ["......#", ".....#.", "#...#..", ".#.#...", "..#...."]
-    t = hits[2]
-    s.append(f'<rect x="{xs[3] - 18}" y="{base - 15}" width="28" height="24" fill="{GOOD}" opacity="0">'
-             f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" '
-             f'keyTimes="0;{t - .01:.3f};{t + .03:.3f};1" values="0;0;.3;0"/></rect>')
-    s.append(f'<path fill="{GOOD}" d="{rects_to_d(bitmap_rects(check, xs[3] - 15, base - 9, 3))}"/>')
-    s.append(f'<rect x="-4" y="-4" width="8" height="8" fill="{CREAM}">'
-             f'<animateMotion path="{d}" dur="{D}s" repeatCount="indefinite" calcMode="linear" '
-             f'keyPoints="0;1;1" keyTimes="0;{travel};1"/></rect>')
-    return css, "".join(s)
-
-
-
-# ------------------------------------------------------------------ work (private, full-width cards)
-MINT = "#34d399"
-BLUE = "#60a5fa"
-MUTED = "#a99bd1"
-
-
-def badge(x, y, text, color, dot=False):
-    text = text.upper()
-    w = len(text) * 7.8 + (36 if dot else 22)
-    out = (f'<rect x="{num(x)}" y="{y}" width="{num(w)}" height="24" rx="5" fill="{color}" fill-opacity=".14" '
-           f'stroke="{color}" stroke-opacity=".6"/>')
-    tx = x + 11
-    if dot:
-        out += f'<rect class="pulse" x="{num(x + 11)}" y="{y + 8}" width="8" height="8" fill="{color}"/>'
-        tx += 14
-    out += (f'<text x="{num(tx)}" y="{y + 17}" font-family="{MONO}" font-size="13" font-weight="700" '
-            f'letter-spacing=".5" fill="{color}">{esc(text)}</text>')
-    return out, w
-
-
-def wide_card(slug, H, title, badges, subtitle, lines, bullets, tags, accent, illo, label, illo_y=None, tag_limit=860):
+# ------------------------------------------------------------------ 09:00 work panels
+def work_panel(slug, H, title, accent, badges, tagline, bullets, tech, footer, illo, illo_at, screen_box, label,
+               hat_at=None):
     W = 1200
-    illo_css, illo_svg = illo(accent)
-    s = [svg_open(W, H, label)]
-    s.append(f"<style>{CARD_BASE_CSS}{illo_css}"
-             ".pulse{animation:pl 1.6s ease-in-out infinite}@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}"
-             f"{REDUCED}</style>")
-    s.append('<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
-             '<stop offset="0" stop-color="#1b1435"/><stop offset="1" stop-color="#0d0a1c"/></linearGradient></defs>')
-    s.append(f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="20" fill="url(#bg)" '
-             f'stroke="{accent}" stroke-opacity=".5" stroke-width="2"/>')
-    tl = bitmap_rects(["###", "#..", "#.."], 16, 16, 5)
-    br = bitmap_rects(["..#", "..#", "###"], W - 31, H - 31, 5)
-    s.append(f'<path fill="{accent}" opacity=".8" d="{rects_to_d(tl + br)}"/>')
-    s.append(f'<path fill="{accent}" opacity=".55" d="{text_d(title, 44, 40, 5)}"/>')
-    s.append(f'<path fill="{CREAM}" d="{text_d(title, 40, 36, 5)}"/>')
-    bx = 40 + text_w(title, 5) + 22
+    css, art = illo(accent)
+    frame, iw, ih = paper_panel(W, H, 4)
+    s = [svg_open(W, H, label), "<style>" + BASE_CSS + css + REDUCED + "</style>", frame]
+    s.append(ptext(title, 40, 36, 6, INK, shadow=accent, off=4))
+    bx = 40 + text_w(title, 6) + 28
     for text, color, dot in badges:
-        svg, w = badge(bx, 42, text, color, dot)
-        s.append(svg)
-        bx += w + 10
-    s.append(f'<text x="40" y="104" font-family="{MONO}" font-size="16" fill="{accent}">// {esc(subtitle)}</text>')
-    y = 142
-    for line in lines:
-        s.append(f'<text x="40" y="{y}" font-family="{SANS}" font-size="18.5" fill="#dcd3f0">{esc(line)}</text>')
-        y += 25
-    if bullets:
-        y += 14
-        half = (len(bullets) + 1) // 2
-        for i, b in enumerate(bullets):
-            bx, by = (40 if i < half else 450), y + (i % half) * 28
-            s.append(f'<rect x="{bx}" y="{by - 10}" width="8" height="8" fill="{accent}"/>'
-                     f'<text x="{bx + 20}" y="{by}" font-family="{SANS}" font-size="16.5" fill="#c9bfe3">{esc(b)}</text>')
-        y += half * 28
-    x, y = 40, y + 14
-    for tag in tags:
-        w = len(tag) * 8.1 + 22
-        if x + w > tag_limit:
-            x, y = 40, y + 34
-        s.append(f'<rect x="{num(x)}" y="{y}" width="{num(w)}" height="26" rx="5" fill="{accent}" fill-opacity=".1" '
-                 f'stroke="{accent}" stroke-opacity=".45"/>'
-                 f'<text x="{num(x + w / 2)}" y="{y + 18}" text-anchor="middle" font-family="{MONO}" font-size="13.5" '
-                 f'fill="{accent}">{esc(tag)}</text>')
-        x += w + 8
-    s.append(f'<text x="{W - 48}" y="{H - 34}" text-anchor="end" font-family="{MONO}" font-size="13" '
-             f'fill="#8f83b0">private repo · work</text>')
-    s.append(f'<g transform="translate(886 {(H - 260) // 2 if illo_y is None else illo_y})">{illo_svg}</g>')
+        b, w = pbadge(bx, 40, text, color, dot)
+        s.append(b)
+        bx += w + 12
+    s.append(ptext(tagline, 40, 104, 3, DEEP.get(accent, INK)))
+    for k, line in enumerate(bullets):
+        s.append(ptext("▸", 40, 150 + k * 32, 3, DEEP.get(accent, INK)))
+        s.append(ptext(line, 70, 150 + k * 32, 3, INK))
+    ty = 150 + len(bullets) * 32 + 14
+    for line in wrap(" · ".join(tech), 64):
+        s.append(ptext(line, 40, ty, 2, MUTED))
+        ty += 22
+    s.append(ptext(footer, iw - 40, ih - 34, 2, MUTED, anchor="end"))
+    x, y, w, h = screen_box
+    s.append(screen(x, y, w, h))
+    s.append(f'<g transform="translate({illo_at[0]} {illo_at[1]})">{art}</g>')
+    if hat_at:
+        s.append(rooster(hat_at[0], hat_at[1], 3, "stand", hat=True))
     s.append("</svg>")
-    write(f"work-{slug}.svg", "".join(s))
+    write(f"work-{slug}.svg", s)
 
 
-def illo_provibe(a):
-    """Three people's drafts sync into one database; the third hits a conflict, gets resolved, then lands."""
-    D = 7
-    lanes = [(22, AMBER), (112, TEAL), (202, PINK)]
-    css = [
-        f".da{{animation:da {D}s linear infinite}}@keyframes da{{0%{{transform:translateX(0);opacity:0}}"
-        "4%{opacity:1}28%{transform:translateX(150px);opacity:1}31%,100%{transform:translateX(150px);opacity:0}}",
-        f".db{{animation:db {D}s linear infinite}}@keyframes db{{0%,16%{{transform:translateX(0);opacity:0}}"
-        "20%{opacity:1}44%{transform:translateX(150px);opacity:1}47%,100%{transform:translateX(150px);opacity:0}}",
-        f".dc{{animation:dc {D}s linear infinite}}@keyframes dc{{0%,36%{{transform:translateX(0);opacity:0}}"
-        "40%{transform:translateX(0);opacity:1}50%,68%{transform:translateX(72px)}"
-        "82%{transform:translateX(150px);opacity:1}85%,100%{transform:translateX(150px);opacity:0}}",
-        f".red{{animation:red {D}s steps(1) infinite}}@keyframes red{{0%{{opacity:0}}50%{{opacity:1}}56%{{opacity:.3}}"
-        "60%{opacity:1}64%{opacity:.3}68%,100%{opacity:0}}",
-        f".bang{{animation:bang {D}s steps(1) infinite}}@keyframes bang{{0%{{opacity:0}}50%{{opacity:1}}62%,100%{{opacity:0}}}}",
-        f".ok{{animation:ok {D}s steps(1) infinite}}@keyframes ok{{0%{{opacity:0}}62%{{opacity:1}}78%,100%{{opacity:0}}}}",
-        f".dbg{{animation:dbg {D}s ease-out infinite}}@keyframes dbg{{0%,27%{{opacity:0}}30%{{opacity:.5}}38%,43%{{opacity:0}}"
-        "46%{opacity:.5}54%,81%{opacity:0}84%{opacity:.6}94%,100%{opacity:0}}",
-    ]
-    s = []
-    head = [".###.", "#####", "#####", ".###."]
-    body = [".###.", "#####", "#####"]
-    doc = rects_to_d([(0, 0, 12, 16), (12, 4, 4, 12)])
-    for i, (y, col) in enumerate(lanes):
-        s.append(f'<path fill="{col}" d="{rects_to_d(bitmap_rects(head, 2, y - 18, 4) + bitmap_rects(body, 2, y + 2, 4))}"/>')
-        s.append(f'<path d="M34 {y}H196" stroke="#3a2f5c" stroke-width="2" stroke-dasharray="4 5"/>')
-        s.append(f'<g class="{("da", "db", "dc")[i]}"><g transform="translate(38 {y - 8})">'
-                 f'<path fill="{CREAM}" d="{doc}"/><rect x="2" y="5" width="8" height="2" fill="#8f83b0"/>'
-                 f'<rect x="2" y="9" width="10" height="2" fill="#8f83b0"/><rect width="12" height="3" fill="{col}"/>'
-                 + (f'<path class="red" fill="{BAD}" d="{doc}"/>' if i == 2 else "") + "</g></g>")
-    y = lanes[2][0]
-    bang = bitmap_rects(["#", "#", "#", ".", "#"], 117, y - 37, 3)
-    check = bitmap_rects(["....#", "...#.", "#.#..", ".#..."], 111, y - 35, 3)
-    s.append(f'<g class="bang"><rect x="106" y="{y - 42}" width="26" height="26" fill="{BAD}"/>'
-             f'<path fill="{CREAM}" d="{rects_to_d(bang)}"/></g>')
-    s.append(f'<g class="ok"><rect x="106" y="{y - 42}" width="26" height="26" fill="{GOOD}"/>'
-             f'<path fill="#0d2a1c" d="{rects_to_d(check)}"/></g>')
-    # database
-    s.append(f'<rect class="dbg" x="192" y="-6" width="78" height="236" fill="{a}" opacity="0"/>')
-    s.append(f'<rect x="200" y="14" width="62" height="196" fill="#123a30"/>'
-             f'<rect x="206" y="8" width="50" height="6" fill="{a}"/><rect x="200" y="14" width="62" height="10" fill="{a}"/>'
-             f'<rect x="200" y="78" width="62" height="4" fill="{a}" opacity=".55"/>'
-             f'<rect x="200" y="146" width="62" height="4" fill="{a}" opacity=".55"/>'
-             f'<rect x="206" y="210" width="50" height="6" fill="#123a30"/>')
-    s.append(f'<path fill="{a}" d="{text_d("DB", 209, 100, 4)}"/>')
-    return "".join(css), "".join(s)
+def work():
+    work_panel("provibe", 470, "PROVIBE", MINT,
+               [("IN PRODUCTION", DEEP[GOOD], True), ("PRIVATE · WORK", MUTED, False)],
+               "THE MES A FACTORY RUNS ON, EVERY SHIFT",
+               ["MOVED A FACTORY OFF GOOGLE SHEETS", "EVERYONE EDITS A DRAFT, THEN SYNCS",
+                "CONFLICTS GET CAUGHT. NOTHING IS LOST.", "PERMISSIONS CHECKED ON THE SERVER",
+                "AN AI ASSISTANT THAT CALLS TOOLS", "SELF-HOSTED. BACKED UP 3× A DAY.",
+                "57 TEST FILES, SO I CAN SLEEP"],
+               ["REACT ROUTER SSR", "TYPESCRIPT", "SQLITE", "TAILWIND", "REACT FLOW", "OPENAI API", "VITEST",
+                "CADDY", "CLOUDFLARE TUNNEL"],
+               "PRIVATE REPO · MAIN DEVELOPER", illo_provibe, (869, 128), (856, 70, 296, 310),
+               "ProVibe, private work in production: the manufacturing execution system a factory runs on. Moved it "
+               "off Google Sheets, per-user drafts with conflict-safe sync, server-side permissions, an AI assistant "
+               "that calls tools, self-hosted with backups three times a day, 57 test files.",
+               hat_at=(1078, 22))
+    work_panel("jobup", 380, "JOBUP", BLUE, [("PRIVATE · WORK", MUTED, False)],
+               "A RECRUITMENT PLATFORM. TEAM OF THREE.",
+               ["BUILT MOST OF THE ADMIN DASHBOARD", "KPIS, CHARTS, USERS AND ROLES", "NEWS AND MEDIA CMS",
+                "THE ASP.NET CORE ENDPOINTS BEHIND IT"],
+               ["REACT", "TYPESCRIPT", "SHADCN/UI", "ASP.NET CORE", "EF CORE", "POSTGRESQL", "JWT", "DOCKER"],
+               "PRIVATE REPO · ADMIN + API", illo_jobup, (869, 60), (856, 44, 296, 270),
+               "JobUp, private work: a recruitment platform built by a team of three. I built most of the admin "
+               "dashboard (KPIs, charts, users and roles, news and media CMS) and the ASP.NET Core endpoints behind it.")
 
 
-def illo_jobup(a):
-    """A tiny admin dashboard: KPI tiles, a chart drawing itself, and a notification bell."""
-    D = 6
-    css = (f".kp{{transform-origin:0 100%;animation:kp {D}s ease-out infinite}}"
-           "@keyframes kp{0%{transform:scaleY(.15)}25%,88%{transform:scaleY(1)}100%{transform:scaleY(.15)}}"
-           f".ln{{stroke-dasharray:300;animation:ln {D}s ease-in-out infinite}}"
-           "@keyframes ln{0%{stroke-dashoffset:300}45%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:300}}"
-           f".bell{{transform-origin:50% 0;animation:ring {D}s ease-in-out infinite}}"
-           "@keyframes ring{0%,50%,70%,100%{transform:rotate(0)}54%{transform:rotate(16deg)}58%{transform:rotate(-14deg)}"
-           "62%{transform:rotate(10deg)}66%{transform:rotate(-6deg)}}"
-           f".nb{{transform-origin:50% 50%;animation:nb {D}s ease-out infinite}}"
-           "@keyframes nb{0%,52%{transform:scale(0)}58%{transform:scale(1.3)}62%,92%{transform:scale(1)}100%{transform:scale(0)}}")
-    s = [f'<rect x="1" y="1" width="268" height="238" fill="#0b0817" stroke="{a}" stroke-opacity=".5" stroke-width="2"/>',
-         '<rect x="2" y="2" width="266" height="20" fill="#1e1838"/>',
-         '<rect x="2" y="22" width="40" height="216" fill="#151029"/>']
-    for k in range(5):
-        s.append(f'<rect x="10" y="{36 + k * 18}" width="24" height="6" fill="{a if k == 0 else "#3a2f5c"}"/>')
-    for i, col in enumerate([PINK, AMBER, TEAL]):
-        s.append(f'<rect x="{8 + i * 10}" y="9" width="6" height="6" fill="{col}"/>')
-    # KPI tiles
-    for i, (col, h) in enumerate([(a, 30), (TEAL, 22), (AMBER, 26)]):
-        x = 54 + i * 70
-        s.append(f'<rect x="{x}" y="32" width="62" height="48" fill="#1b1435"/>'
-                 f'<rect x="{x + 8}" y="40" width="30" height="4" fill="#8f83b0"/>'
-                 f'<rect class="a kp" style="animation-delay:{i * .15:.2f}s" x="{x + 8}" y="{72 - h}" width="10" height="{h}" fill="{col}"/>'
-                 f'<rect class="a kp" style="animation-delay:{i * .15 + .1:.2f}s" x="{x + 22}" y="{72 - h + 8}" width="10" height="{h - 8}" fill="{col}" opacity=".6"/>'
-                 f'<rect class="a kp" style="animation-delay:{i * .15 + .2:.2f}s" x="{x + 36}" y="{72 - h + 4}" width="10" height="{h - 4}" fill="{col}" opacity=".35"/>')
-    # line chart
-    s.append('<rect x="54" y="92" width="202" height="134" fill="#1b1435"/>')
-    for gy in (120, 150, 180, 210):
-        s.append(f'<rect x="62" y="{gy}" width="186" height="1" fill="#2e2650"/>')
-    pts = "62,206 88,190 114,196 140,168 166,174 192,140 218,148 244,112"
-    s.append(f'<polyline class="ln" points="{pts}" fill="none" stroke="{a}" stroke-width="3" stroke-linejoin="round"/>')
-    # bell + badge in the title bar
-    bell = ["..#..", ".###.", ".###.", "#####", "..#.."]
-    s.append(f'<g class="a bell"><path fill="{CREAM}" d="{rects_to_d(bitmap_rects(bell, 240, 5, 2))}"/></g>')
-    s.append(f'<rect class="a nb" x="247" y="3" width="8" height="8" fill="{BAD}"/>')
-    return css, "".join(s)
-
-
-# ------------------------------------------------------------------ headers + footer
-SUN_CORE = ["...###...", "..#####..", "..#####..", "..#####..", "...###..."]
-SUN_RAYS_STRAIGHT = [(0, 4), (4, 0), (4, 8), (8, 4)]
-SUN_RAYS_DIAGONAL = [(1, 1), (1, 7), (7, 1), (7, 7)]
-
-
-def sun_icon(x, y, p):
-    """9x9 pixel sun whose straight and diagonal rays blink in turn."""
-    ray = lambda cells: rects_to_d([(x + c * p, y + r * p, p, p) for r, c in cells])
-    return (f'<path fill="#ffbd59" d="{rects_to_d(bitmap_rects(SUN_CORE, x, y + 2 * p, p))}"/>'
-            f'<path class="ra" fill="#f8964e" d="{ray(SUN_RAYS_STRAIGHT)}"/>'
-            f'<path class="rb" fill="#f8964e" d="{ray(SUN_RAYS_DIAGONAL)}"/>')
-
-
-def header(slug, text):
-    W, H, P = 1200, 64, 5
-    tx, ty = 56, 14
-    tw_ = text_w(text, P)
-    s = [svg_open(W, H, text.title())]
-    s.append("<style>.ra{animation:ra 1.2s steps(1) infinite}.rb{animation:rb 1.2s steps(1) infinite}"
-             "@keyframes ra{0%{opacity:1}50%{opacity:.2}}@keyframes rb{0%{opacity:.2}50%{opacity:1}}"
-             f"{REDUCED}</style>")
-    s.append(f'<defs><linearGradient id="hg" x1="{tx}" y1="0" x2="{tx + tw_}" y2="0" gradientUnits="userSpaceOnUse">'
-             '<stop offset="0" stop-color="#f0773a"/><stop offset="1" stop-color="#e0457b"/></linearGradient></defs>')
-    s.append(sun_icon(2, 14, 4))
-    s.append(f'<path fill="url(#hg)" d="{text_d(text, tx, ty, P)}"/>')
-    x0 = tx + tw_ + 28
-    n = int((W - 8 - x0) // 16)
-    for i in range(n):
-        op = 0.75 * (1 - i / max(1, n)) + 0.08
-        s.append(f'<rect x="{num(x0 + i * 16)}" y="29" width="6" height="6" fill="#e0457b" opacity="{op:.2f}"/>')
+# ------------------------------------------------------------------ 14:00 project cards
+def card(slug, title, accent, lines, tech, illo, badge=None, label=""):
+    W, H = 600, 404
+    css, art = illo(accent)
+    frame, iw, ih = paper_panel(W, H, 4)
+    s = [svg_open(W, H, label), "<style>" + BASE_CSS + css + REDUCED + "</style>", frame]
+    s.append(screen(20, 20, iw - 40, 160))
+    s.append(f'<g transform="translate({(iw - 130) // 2} 34)">{art}</g>')
+    s.append(ptext(title, 28, 202, 4, INK, shadow=accent, off=3))
+    if badge:
+        text, color, dot = badge
+        b, _ = pbadge(28 + text_w(title, 4) + 18, 200, text, color, dot)
+        s.append(b)
+    for k, line in enumerate(lines):
+        s.append(ptext(line, 28, 248 + k * 28, 3, INK))
+    ty = 312
+    for line in wrap(tech, 45):
+        s.append(ptext(line, 28, ty, 2, DEEP.get(accent, MUTED)))
+        ty += 20
+    s.append(ptext("VIEW REPO ▸", iw - 28, ih - 32, 2, INK, anchor="end"))
     s.append("</svg>")
-    write(f"h-{slug}.svg", "".join(s))
+    write(f"card-{slug}.svg", s)
 
 
-def footer():
-    W, H, P = 1200, 150, 5
-    rng = random.Random(77)
-    s = [svg_open(W, H, "Thanks for stopping by. See you at dawn.")]
-    s.append("<style>.st{animation:tw 3s ease-in-out infinite}@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}"
-             ".glow{animation:g 4s ease-in-out infinite}@keyframes g{50%{opacity:.55}}"
-             f"{REDUCED}</style>")
-    s.append('<defs><clipPath id="f"><rect width="1200" height="150" rx="22"/></clipPath>'
-             '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0c24"/>'
-             '<stop offset=".55" stop-color="#3a1d58"/><stop offset="1" stop-color="#cf4b5e"/></linearGradient></defs>')
-    s.append('<g clip-path="url(#f)">')
-    s.append(f'<rect width="{W}" height="{H}" fill="url(#sk)"/>')
-    for _ in range(40):
-        x, y = rng.randrange(0, W, P), rng.randrange(5, 80, P)
-        if 260 < x < 940 and 20 < y < 100:
-            continue
-        s.append(f'<rect class="st" style="animation-delay:-{rng.uniform(0, 3):.2f}s" x="{x}" y="{y}" '
-                 f'width="{P}" height="{P}" fill="#fff3c4"/>')
-    s.append(f'<g class="glow"><path fill="#ffd48a" fill-opacity=".3" d="{disc_cells(1060, 132, 30, 44, P, 50)}"/></g>')
-    s.append(f'<path fill="#ffe08a" d="{disc_cells(1060, 132, -1, 30, P, 35)}"/>')
-    hills = ridge([(0, 132), (150, 120), (330, 134), (520, 118), (700, 130), (880, 116), (1000, 138), (1120, 124),
-                   (1200, 132)], W, P, 5, 4)
-    s.append(f'<path fill="#150e2b" d="{ridge_d(hills, P, H)}"/>')
-    t1, t2 = "THANKS FOR STOPPING BY", "SEE YOU AT DAWN"
-    s.append(f'<path fill="#241238" d="{text_d(t1, (W - text_w(t1, 4)) / 2 + 4, 34 + 4, 4)}"/>')
-    s.append(f'<path fill="{CREAM}" d="{text_d(t1, (W - text_w(t1, 4)) / 2, 34, 4)}"/>')
-    s.append(f'<path fill="#ffbd59" d="{text_d(t2, (W - text_w(t2, 3)) / 2, 80, 3)}"/>')
+def cards():
+    card("bedge", "BEDGE", AMBER, ["MY PDFS READ THEMSELVES TO", "ME NOW, ONE SENTENCE AT A TIME"],
+         "SOLIDJS · MUPDF IN A WEB WORKER · EDGE NEURAL TTS", illo_bedge, ("LIVE", DEEP[GOOD], True),
+         "bedge: a local-first PDF reader that reads aloud, one sentence at a time. SolidJS, MuPDF in a web worker, "
+         "neural text-to-speech.")
+    card("pixelverse", "PIXELVERSE", PINK, ["R/PLACE, EXCEPT I ALSO HAVE", "TO KEEP THE SERVERS ALIVE"],
+         "NODE.JS · KAFKA · HAZELCAST · SOCKET.IO · POSTGRESQL", illo_pixelverse,
+         label="pixelverse: an r/place-style shared canvas on Node.js microservices with Kafka and Hazelcast.")
+    card("streamflix", "STREAMFLIX", VIOLET, ["VIDEO STREAMING, SPLIT INTO", "SERVICES IN THREE LANGUAGES"],
+         "NESTJS · .NET · SPRING · NEXT.JS · DOCKER · K8S", illo_streamflix, ("WIP", DEEP[AMBER], False),
+         "StreamFlix, work in progress: a video streaming platform split into services in NestJS, .NET and Spring.")
+    card("fantasticcode", "FANTASTICCODE", TEAL, ["AN AGENT HARNESS. IT WRITES", "THE CODE, I SUPERVISE."],
+         "TYPESCRIPT · NODE 22 · PLUGGABLE LLM PROVIDERS", illo_fantasticcode,
+         label="fantasticcode: a scriptable CLI harness for coding agents with resumable, forkable sessions.")
+    card("ailish", "AILISH", SKY, ["TELLS LEARNERS THEIR TH", "SOUNDS WRONG. NICELY."],
+         "FLUTTER · CMUDICT ALIGNMENT · AZURE SPEECH", illo_ailish, ("TEAM LEAD", DEEP[SKY], False),
+         "Ailish: an Android app that scores English pronunciation for Vietnamese learners. I led the team.")
+    card("tcrx", "TCRX", CORAL, ["BEATS THE UNI REGISTRATION", "SERVER AT 7AM. POLITELY."],
+         "REACT · SPRING BOOT 3 · JAVA 21 · EXPONENTIAL BACKOFF", illo_tcrx,
+         label="tcrx: a course registration client that queues, schedules and retries with exponential backoff.")
+
+
+# ------------------------------------------------------------------ 19:00 street-food menu
+ICONS = {
+    "ts": (["bbbbbbbbbb", "bbbbbbbbbb", "bbbbbbbbbb", "bbbbbbbbbb", "bwwwbbwwwb", "bbwbbbwbbb", "bbwbbbwwwb",
+            "bbwbbbbbwb", "bbwbbbwwwb", "bbbbbbbbbb"], {"b": "#3178c6", "w": "#ffffff"}),
+    "java": (["..s..s....", ".s..s.....", "..s..s....", "..........", ".oooooo...", ".oooooooo.", ".oooooo.o.",
+              ".ooooooo..", "..oooo....", "bbbbbbbb.."], {"s": "#d7dde8", "o": "#e76f00", "b": "#5382a1"}),
+    "cs": (["...pppp...", ".pppppppp.", "ppwwwppppp", "pwpppp#p#p", "pwppp#####", "pwpppp#p#p", "pwppp#####",
+            "ppwwwp#p#p", ".pppppppp.", "...pppp..."], {"p": "#7b3fbf", "w": "#ffffff", "#": "#d9c2ff"}),
+    "py": (["..bbbb....", ".bwbbbb...", ".bbbbbb...", "....bbb.yy", "bbbbbbb.yy", "bbbbbb.yyy", "yy.yyyyyyy",
+            "yy.yyy....", "...yyyyyy.", "....yyyw.."], {"b": "#3776ab", "y": "#ffd43b", "w": "#ffffff"}),
+    "flutter": (["......ll..", ".....ll...", "....ll....", "...ll.....", "..ll..ll..", ".ll..ll...", "..lll.....",
+                 "...dll....", "....dd....", ".....d...."], {"l": "#54c5f8", "d": "#0b6fbf"}),
+    "kafka": (["....cc....", "....cc....", ".....c....", "..cc.c.cc.", "..cc.c.cc.", "...ccccc..", "..cc.c.cc.",
+               "..cc.c.cc.", ".....c....", "....cc...."], {"c": "#f4efe6"}),
+    "db": ([".dddddddd.", "dlllllllld", ".dddddddd.", "dlllllllld", "dlllllllld", ".dddddddd.", "dlllllllld",
+            "dlllllllld", ".dddddddd.", ".........."], {"d": "#2f5f8f", "l": "#7aa7d9"}),
+    "docker": (["....bb....", "..b.bb....", ".bbbbbbb..", "..........", "wwwwwwwwww", "wwwwwwwwwe", "wwwwwwwww.",
+                ".wwwwwwww.", "..wwwwww..", ".........."], {"b": "#8fd0ff", "w": "#2496ed", "e": "#ffffff"}),
+    "nvim": (["gg......bb", "ggg.....bb", "gggg....bb", "gg.gg...bb", "gg..gg..bb", "gg...gg.bb", "gg....ggbb",
+              "gg.....ggb", "gg......bb", ".........."], {"g": "#57a143", "b": "#3c8fd8"}),
+    "rust": (["...r..r...", "..rrrrrr..", ".rr....rr.", "rr..ww..rr", ".r..w.w.r.", ".r..ww..r.", "rr..w.w.rr",
+              ".rr....rr.", "..rrrrrr..", "...r..r..."], {"r": "#e2622b", "w": "#f4efe6"}),
+}
+STOOL = ["########", "########", ".#....#.", ".#....#.", "#......#"]
+BOWL = ["#########", ".#######.", "..#####.."]
+
+
+def menu():
+    W, H, P = 1200, 680, 4
+    rng = random.Random(1900)
+    s = [svg_open(W, H, "19:00, tonight's menu: a Hanoi street-food stall at sunset with a chalkboard listing my "
+                        "tech stack as dishes. TypeScript, house special. Java and Spring, slow-cooked. C# and .NET, "
+                        "served hot. Python, always on. Dart and Flutter, takeaway. Kafka, by the stream. Postgres and "
+                        "SQLite, house stock. Docker and K8s, shipped in boxes. Neovim, the chef's knife. Rust, still "
+                        "testing. The rooster waits on a plastic stool next to a steaming bowl.")]
+    s.append("<style>" + BASE_CSS +
+             ".bulb{animation:bulb 2.4s steps(2) infinite}@keyframes bulb{50%{opacity:.35}}"
+             ".steam{animation:steam 2.2s ease-out infinite}@keyframes steam{from{transform:translateY(0);opacity:.8}"
+             "to{transform:translateY(-22px);opacity:0}}" + REDUCED + "</style>")
+    s.append(f'<defs><clipPath id="mf"><rect width="{W}" height="{H}" rx="20"/></clipPath></defs><g clip-path="url(#mf)">')
+    s.append(sky("ms", [(0, "#2a1f55"), (48, "#4a2a6b"), (96, "#7a3370"), (136, "#b0476c"), (172, "#e06a5c"),
+                        (204, "#f6955a"), (228, "#ffbd66")], 0, W, 600, P))
+    s.append(f'<path fill="#ffe08a" d="{disc(1110, 250, -1, 40, P)}"/>')
+    s.append(tube_houses(rng, -20, W + 20, 600, P, 30, 95, "#2a1b3d", tank="#3d2b55", window="#ffcf6e", lit=.28))
+    s.append(f'<rect x="180" y="150" width="{P * 2}" height="450" fill="#c9c2d6"/>'
+             f'<rect x="1012" y="150" width="{P * 2}" height="450" fill="#c9c2d6"/>')
+    s.append('<rect x="160" y="96" width="880" height="56" fill="#2f63b8"/>')
+    s.append(f'<path fill="#244f96" d="{rects_to_d([(x, 96, 20, 56) for x in range(180, 1040, 40)])}"/>')
+    s.append(f'<path fill="#2f63b8" d="{rects_to_d([(x, 152, 20, 8) for x in range(160, 1040, 40)])}"/>')
+    mid, half = 600, 412
+    colors = [AMBER, PINK, CREAM, TEAL]
+    for i, x in enumerate(range(196, 1012, 32)):
+        y = int((168 + 26 * (1 - ((x - mid) / half) ** 2)) // P * P)
+        s.append(f'<rect x="{x}" y="{y - 2}" width="32" height="2" fill="#1a1426"/>')
+        s.append(f'<rect class="bulb" style="animation-delay:-{rng.uniform(0, 2.4):.2f}s" x="{x + 12}" y="{y}" '
+                 f'width="{2 * P}" height="{2 * P}" fill="{colors[i % 4]}"/>')
+    s.append('<rect x="250" y="206" width="700" height="384" fill="#8a5a34"/>'
+             '<rect x="250" y="206" width="700" height="4" fill="#a8744a"/>'
+             '<rect x="262" y="218" width="676" height="360" fill="#1f3b2f"/>')
+    dust = [(rng.randrange(262, 934, P), rng.randrange(218, 574, P), P, P) for _ in range(140)]
+    s.append(f'<path fill="#2c4c3e" d="{rects_to_d(dust)}"/>')
+    s.append(ptext("QUÁN DAWN", W / 2, 240, 6, CREAM, anchor="middle"))
+    s.append(ptext("TONIGHT'S MENU · OPEN TILL LATE", W / 2, 292, 2, "#ffd27a", anchor="middle"))
+    s.append(f'<path fill="{CREAM}" opacity=".5" d="{rects_to_d([(x, 316, 8, 2) for x in range(300, 900, 16)])}"/>')
+    items = [("ts", "TYPESCRIPT", "HOUSE SPECIAL"), ("java", "JAVA + SPRING", "SLOW-COOKED"),
+             ("cs", "C# + .NET", "SERVED HOT"), ("py", "PYTHON", "ALWAYS ON"),
+             ("flutter", "DART + FLUTTER", "TAKEAWAY"), ("kafka", "KAFKA", "BY THE STREAM"),
+             ("db", "POSTGRES + SQLITE", "HOUSE STOCK"), ("docker", "DOCKER + K8S", "SHIPPED IN BOXES"),
+             ("nvim", "NEOVIM", "CHEF'S KNIFE"), ("rust", "RUST", "STILL TESTING")]
+    tp = 2.5
+    for k, (icon, name, note) in enumerate(items):
+        y = 332 + k * 24
+        rows, pal = ICONS[icon]
+        s.append(sprite(rows, pal, 290, y, 2))
+        s.append(ptext(name, 322, y + 2, tp, CREAM))
+        nx = 910 - text_w(note, tp)
+        s.append(ptext(note, nx, y + 2, tp, "#ffd27a"))
+        lx0 = 322 + text_w(name, tp) + 14
+        dots = [(x, y + 14, 3, 3) for x in range(int(lx0), int(nx) - 10, 12)]
+        s.append(f'<path fill="{CREAM}" opacity=".35" d="{rects_to_d(dots)}"/>')
+    s.append(f'<rect y="590" width="{W}" height="{H - 590}" fill="#5c4a63"/>'
+             f'<rect y="590" width="{W}" height="6" fill="#7a6682"/>')
+    s.append(f'<path fill="#4a3a52" d="{rects_to_d([(x, 596, 2, H - 596) for x in range(0, W, 48)])}"/>')
+    s.append(sprite(STOOL, {"#": "#3a7bd5"}, 120, 616, P) + sprite(STOOL, {"#": "#e0453a"}, 196, 630, P))
+    s.append(sprite(STOOL, {"#": "#e0453a"}, 1000, 620, P) + sprite(STOOL, {"#": "#3a7bd5"}, 1080, 626, P))
+    s.append(rooster(1002, 560, 4, "stand"))
+    s.append(sprite(BOWL, {"#": "#f4efe6"}, 1082, 614, P) + '<rect x="1086" y="618" width="28" height="2" fill="#3a7bd5"/>')
+    for i, sx in enumerate((1090, 1100, 1110)):
+        s.append(f'<path class="steam" style="animation-delay:-{i * .7:.1f}s" fill="#ffffff" opacity=".8" '
+                 f'd="{rects_to_d([(sx, 604, 3, 3), (sx + 3, 598, 3, 3), (sx, 592, 3, 3)])}"/>')
     s.append("</g></svg>")
-    write("footer.svg", "".join(s))
+    write("menu.svg", s)
+
+
+# ------------------------------------------------------------------ 23:30 goodnight
+def night():
+    W, H, P = 1200, 372, 3
+    HZ, DECK = 264, 249
+    rng = random.Random(2330)
+    s = [svg_open(W, H, "23:30: Long Bien Bridge at night with its lamps on and a lit train crossing. The rooster is "
+                        "asleep on its post. Goodnight, Hanoi. See you at 05:30.")]
+    s.append("<style>" + BASE_CSS +
+             ".train{animation:train 22s linear infinite}@keyframes train{from{transform:translateX(-420px)}to{transform:translateX(1260px)}}"
+             ".ref{animation:shim 2.6s ease-in-out infinite}@keyframes shim{0%,100%{opacity:.9}50%{opacity:.3}}"
+             ".zz{animation:zz 3s ease-out infinite}@keyframes zz{from{transform:translate(0,0);opacity:0}20%{opacity:1}"
+             "to{transform:translate(14px,-30px);opacity:0}}" + REDUCED + "</style>")
+    s.append(f'<defs><clipPath id="nf"><rect width="{W}" height="{H}" rx="20"/></clipPath>'
+             f'<clipPath id="nw"><rect y="{HZ}" width="{W}" height="{H - HZ}"/></clipPath></defs><g clip-path="url(#nf)">')
+    s.append(sky("ns", [(0, "#07081d"), (48, "#0d0e2c"), (99, "#141437"), (153, "#1c1a44"), (204, "#262150")],
+                 0, W, HZ, P))
+    s.append(stars(rng, 60, (0, 3, W, 160), P, keep_out=[(300, 20, 900, 140), (1000, 20, 1100, 120)]))
+    s.append(f'<path fill="#fff1b8" fill-opacity=".15" d="{disc(1050, 70, 30, 44, P)}"/>'
+             f'<path fill="#fff6d8" d="{disc(1050, 70, -1, 30, P)}"/>'
+             f'<path fill="#e8dcb4" d="{disc(1040, 62, -1, 7, P)}{disc(1060, 82, -1, 5, P)}"/>')
+    s.append(tube_houses(random.Random(11), 0, W, HZ, P, 4, 12, "#151330", window="#ffcf6e", lit=.18))
+    s.append(sky("nw", [(HZ, "#1a1838"), (288, "#14132e"), (318, "#0e0d24")], 0, W, H, P))
+    br = bridge("nb", -60, 1260, DECK, 201, 84, 27, P,
+                {"truss": "#262447", "chord": "#17152f", "deck": "#17152f", "pier": "#2a2548", "pier_hi": "#3a3460"},
+                HZ, pier_depth=30)
+    s.append(f'<defs>{br["defs"]}</defs>')
+    lamps = list(range(-30, W + 30, 36))
+    for x in lamps:
+        s.append(f'<rect class="ref" style="animation-delay:-{rng.uniform(0, 2.6):.2f}s" x="{x}" '
+                 f'y="{HZ + 6 + rng.randrange(0, 4) * 3}" width="3" height="{rng.choice([12, 18, 24])}" '
+                 'fill="#ffcf6e" opacity=".5"/>')
+    s.append(f'<g clip-path="url(#nw)" opacity=".18"><g transform="matrix(1 0 0 -1 0 {2 * HZ})">'
+             f'{br["piers"]}{br["lattice"]}{br["frame"]}</g></g>')
+    s.append(br["piers"] + br["lattice"])
+    s.append(f'<g class="train">{train(0, DECK, P, body="#22305a", stripe="#8a96b8", window="#ffe08a", roof="#141a33")}</g>')
+    s.append(br["frame"])
+    s.append(f'<path fill="#ffcf6e" d="{rects_to_d([(x, DECK - 6, 3, 6) for x in lamps])}"/>')
+    s.append(f'<path fill="#ffcf6e" opacity=".18" d="{rects_to_d([(x - 6, DECK - 12, 15, 15) for x in lamps])}"/>')
+    moon_ref = [(1050 - w // 2, HZ + 6 + i * 9, w, 3) for i, w in enumerate([60, 44, 50, 30, 18])]
+    s.append(f'<path fill="#fff1b8" opacity=".6" d="{rects_to_d(moon_ref)}"/>')
+    s.append(f'<rect y="336" width="{W}" height="{H - 336}" fill="#0b0a1a"/>')
+    s.append(f'<rect x="84" y="300" width="15" height="{H - 300}" fill="#2a1d24"/>'
+             f'<rect x="84" y="300" width="3" height="{H - 300}" fill="#3d2a33"/>')
+    s.append(rooster(58, 300 - 14 * 4, 4, "sleep"))
+    for i, (zx, zp) in enumerate([(124, 3), (142, 4)]):
+        s.append(f'<g class="a zz" style="animation-delay:-{i * 1.5:.1f}s">{ptext("Z", zx, 226 - i * 16, zp, CREAM, shadow="#05040f", off=2)}</g>')
+    s.append(ptext("GOODNIGHT, HANOI", W / 2, 44, 6, CREAM, shadow="#05040f", off=5, anchor="middle"))
+    s.append(ptext("SEE YOU AT 05:30", W / 2, 104, 3, "#ffcf6e", anchor="middle"))
+    s.append("</g></svg>")
+    write("night.svg", s)
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.svg"):
+        old.unlink()
     print("writing assets/")
-    banner()
-    card("bedge", "BEDGE", "pdf reader that reads aloud",
-         ["Local-first PDF reader. MuPDF renders in a", "Web Worker; text is split into sentences,",
-          "read with neural TTS and highlighted live."],
-         ["SolidJS", "TypeScript", "MuPDF", "Web Workers", "IndexedDB"], AMBER, illo_bedge,
-         badge=("● live demo", GOOD), label="bedge: local-first PDF reader with sentence-by-sentence neural TTS")
-    card("pixelverse", "PIXELVERSE", "r/place-style collaborative canvas",
-         ["Shared real-time canvas split into services:", "Kafka carries pixel events, Hazelcast holds",
-          "state and cooldowns, Socket.IO fans out."],
-         ["Node.js", "Kafka", "Hazelcast", "Socket.IO", "PostgreSQL"], PINK, illo_pixelverse,
-         label="pixelverse: real-time collaborative pixel canvas on Kafka and Hazelcast")
-    card("streamflix", "STREAMFLIX", "polyglot microservices streaming",
-         ["Auth in NestJS, transcoding in .NET, video", "management in Spring, a Node API gateway",
-          "and a Next.js frontend. Work in progress."],
-         ["NestJS", ".NET", "Spring", "Next.js", "Docker", "K8s"], VIOLET, illo_streamflix,
-         badge=("wip", AMBER), label="StreamFlix: polyglot microservices video streaming platform")
-    card("fantasticcode", "FANTASTICCODE", "cli harness for coding agents",
-         ["Scriptable agent runner with pluggable model", "providers, a workspace-restricted toolset,",
-          "and sessions you can resume or fork."],
-         ["TypeScript", "Node.js", "LLM agents", "CLI"], TEAL, illo_fantasticcode,
-         label="fantasticcode: scriptable CLI harness for coding agents")
-    card("ailish", "AILISH", "ai pronunciation coach for android",
-         ["Scores English pronunciation for Vietnamese", "learners: offline CMUdict phoneme alignment",
-          "or Azure assessment. I led the team."],
-         ["Flutter", "Dart", "Azure Speech", "Android"], SKY, illo_ailish,
-         badge=("team lead", SKY), label="Ailish: AI pronunciation coach for Android")
-    card("tcrx", "TCRX", "course registration that never gives up",
-         ["Queues courses before registration opens,", "fires on schedule and retries with",
-          "exponential backoff. Spring Modulith API."],
-         ["React", "Spring Boot 3", "Java 21", "PostgreSQL"], CORAL, illo_tcrx,
-         label="tcrx: course registration client with scheduling and exponential backoff")
-    wide_card("provibe", 396, "PROVIBE", [("in production", GOOD, True), ("private · work", MUTED, False)],
-              "the MES a manufacturing company runs on",
-              ["My app, in production at a manufacturing company: project and process",
-               "workflows, R&D (inventory, formulas, production orders, costing) and HR.",
-               "I'm the main developer and moved it off Google Sheets onto a self-hosted server."],
-              ["Per-user drafts: edit, review, then sync", "Conflicts caught early, nothing lost",
-               "Server-side permissions, files included", "AI assistant with tool calling, built in",
-               "Self-hosted: Caddy, Cloudflare Tunnel, CI", "Backups 3×/day · 57 test files"],
-              ["React Router SSR", "TypeScript", "SQLite", "Tailwind", "shadcn/ui", "React Flow", "OpenAI API",
-               "Vitest"], MINT, illo_provibe,
-              label="ProVibe: manufacturing execution system in production at a manufacturing company",
-              illo_y=58, tag_limit=1150)
-    wide_card("jobup", 326, "JOBUP", [("private · work", MUTED, False)],
-              "recruitment platform: admin dashboard + api",
-              ["Recruitment platform for employers and candidates, built in a team of three.",
-               "I built most of the admin dashboard (KPIs, charts, user and role management,",
-               "news and media CMS) and the ASP.NET Core endpoints behind those pages."],
-              [], ["React", "TypeScript", "shadcn/ui", "ASP.NET Core", "EF Core", "PostgreSQL", "JWT", "Docker"],
-              BLUE, illo_jobup, label="JobUp: recruitment platform admin dashboard and API", illo_y=26)
-    header("work", "WORK")
-    header("about", "ABOUT ME")
-    header("projects", "FEATURED PROJECTS")
-    header("toolbox", "TOOLBOX")
-    header("activity", "ACTIVITY")
-    footer()
+    hero()
+    signs()
+    for slug in HEADERS:
+        time_header(slug)
+    plan()
+    work()
+    cards()
+    menu()
+    night()
 
 
 if __name__ == "__main__":
