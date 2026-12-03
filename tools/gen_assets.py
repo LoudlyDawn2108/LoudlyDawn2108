@@ -637,6 +637,166 @@ def illo_tcrx(a):
     return css, "".join(s)
 
 
+
+# ------------------------------------------------------------------ work (private, full-width cards)
+MINT = "#34d399"
+BLUE = "#60a5fa"
+MUTED = "#a99bd1"
+
+
+def badge(x, y, text, color, dot=False):
+    text = text.upper()
+    w = len(text) * 7.8 + (36 if dot else 22)
+    out = (f'<rect x="{num(x)}" y="{y}" width="{num(w)}" height="24" rx="5" fill="{color}" fill-opacity=".14" '
+           f'stroke="{color}" stroke-opacity=".6"/>')
+    tx = x + 11
+    if dot:
+        out += f'<rect class="pulse" x="{num(x + 11)}" y="{y + 8}" width="8" height="8" fill="{color}"/>'
+        tx += 14
+    out += (f'<text x="{num(tx)}" y="{y + 17}" font-family="{MONO}" font-size="13" font-weight="700" '
+            f'letter-spacing=".5" fill="{color}">{esc(text)}</text>')
+    return out, w
+
+
+def wide_card(slug, H, title, badges, subtitle, lines, bullets, tags, accent, illo, label, illo_y=None, tag_limit=860):
+    W = 1200
+    illo_css, illo_svg = illo(accent)
+    s = [svg_open(W, H, label)]
+    s.append(f"<style>{CARD_BASE_CSS}{illo_css}"
+             ".pulse{animation:pl 1.6s ease-in-out infinite}@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}"
+             f"{REDUCED}</style>")
+    s.append('<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+             '<stop offset="0" stop-color="#1b1435"/><stop offset="1" stop-color="#0d0a1c"/></linearGradient></defs>')
+    s.append(f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="20" fill="url(#bg)" '
+             f'stroke="{accent}" stroke-opacity=".5" stroke-width="2"/>')
+    tl = bitmap_rects(["###", "#..", "#.."], 16, 16, 5)
+    br = bitmap_rects(["..#", "..#", "###"], W - 31, H - 31, 5)
+    s.append(f'<path fill="{accent}" opacity=".8" d="{rects_to_d(tl + br)}"/>')
+    s.append(f'<path fill="{accent}" opacity=".55" d="{text_d(title, 44, 40, 5)}"/>')
+    s.append(f'<path fill="{CREAM}" d="{text_d(title, 40, 36, 5)}"/>')
+    bx = 40 + text_w(title, 5) + 22
+    for text, color, dot in badges:
+        svg, w = badge(bx, 42, text, color, dot)
+        s.append(svg)
+        bx += w + 10
+    s.append(f'<text x="40" y="104" font-family="{MONO}" font-size="16" fill="{accent}">// {esc(subtitle)}</text>')
+    y = 142
+    for line in lines:
+        s.append(f'<text x="40" y="{y}" font-family="{SANS}" font-size="18.5" fill="#dcd3f0">{esc(line)}</text>')
+        y += 25
+    if bullets:
+        y += 14
+        half = (len(bullets) + 1) // 2
+        for i, b in enumerate(bullets):
+            bx, by = (40 if i < half else 450), y + (i % half) * 28
+            s.append(f'<rect x="{bx}" y="{by - 10}" width="8" height="8" fill="{accent}"/>'
+                     f'<text x="{bx + 20}" y="{by}" font-family="{SANS}" font-size="16.5" fill="#c9bfe3">{esc(b)}</text>')
+        y += half * 28
+    x, y = 40, y + 14
+    for tag in tags:
+        w = len(tag) * 8.1 + 22
+        if x + w > tag_limit:
+            x, y = 40, y + 34
+        s.append(f'<rect x="{num(x)}" y="{y}" width="{num(w)}" height="26" rx="5" fill="{accent}" fill-opacity=".1" '
+                 f'stroke="{accent}" stroke-opacity=".45"/>'
+                 f'<text x="{num(x + w / 2)}" y="{y + 18}" text-anchor="middle" font-family="{MONO}" font-size="13.5" '
+                 f'fill="{accent}">{esc(tag)}</text>')
+        x += w + 8
+    s.append(f'<text x="{W - 48}" y="{H - 34}" text-anchor="end" font-family="{MONO}" font-size="13" '
+             f'fill="#8f83b0">private repo · work</text>')
+    s.append(f'<g transform="translate(886 {(H - 260) // 2 if illo_y is None else illo_y})">{illo_svg}</g>')
+    s.append("</svg>")
+    write(f"work-{slug}.svg", "".join(s))
+
+
+def illo_provibe(a):
+    """Three people's drafts sync into one database; the third hits a conflict, gets resolved, then lands."""
+    D = 7
+    lanes = [(22, AMBER), (112, TEAL), (202, PINK)]
+    css = [
+        f".da{{animation:da {D}s linear infinite}}@keyframes da{{0%{{transform:translateX(0);opacity:0}}"
+        "4%{opacity:1}28%{transform:translateX(150px);opacity:1}31%,100%{transform:translateX(150px);opacity:0}}",
+        f".db{{animation:db {D}s linear infinite}}@keyframes db{{0%,16%{{transform:translateX(0);opacity:0}}"
+        "20%{opacity:1}44%{transform:translateX(150px);opacity:1}47%,100%{transform:translateX(150px);opacity:0}}",
+        f".dc{{animation:dc {D}s linear infinite}}@keyframes dc{{0%,36%{{transform:translateX(0);opacity:0}}"
+        "40%{transform:translateX(0);opacity:1}50%,68%{transform:translateX(72px)}"
+        "82%{transform:translateX(150px);opacity:1}85%,100%{transform:translateX(150px);opacity:0}}",
+        f".red{{animation:red {D}s steps(1) infinite}}@keyframes red{{0%{{opacity:0}}50%{{opacity:1}}56%{{opacity:.3}}"
+        "60%{opacity:1}64%{opacity:.3}68%,100%{opacity:0}}",
+        f".bang{{animation:bang {D}s steps(1) infinite}}@keyframes bang{{0%{{opacity:0}}50%{{opacity:1}}62%,100%{{opacity:0}}}}",
+        f".ok{{animation:ok {D}s steps(1) infinite}}@keyframes ok{{0%{{opacity:0}}62%{{opacity:1}}78%,100%{{opacity:0}}}}",
+        f".dbg{{animation:dbg {D}s ease-out infinite}}@keyframes dbg{{0%,27%{{opacity:0}}30%{{opacity:.5}}38%,43%{{opacity:0}}"
+        "46%{opacity:.5}54%,81%{opacity:0}84%{opacity:.6}94%,100%{opacity:0}}",
+    ]
+    s = []
+    head = [".###.", "#####", "#####", ".###."]
+    body = [".###.", "#####", "#####"]
+    doc = rects_to_d([(0, 0, 12, 16), (12, 4, 4, 12)])
+    for i, (y, col) in enumerate(lanes):
+        s.append(f'<path fill="{col}" d="{rects_to_d(bitmap_rects(head, 2, y - 18, 4) + bitmap_rects(body, 2, y + 2, 4))}"/>')
+        s.append(f'<path d="M34 {y}H196" stroke="#3a2f5c" stroke-width="2" stroke-dasharray="4 5"/>')
+        s.append(f'<g class="{("da", "db", "dc")[i]}"><g transform="translate(38 {y - 8})">'
+                 f'<path fill="{CREAM}" d="{doc}"/><rect x="2" y="5" width="8" height="2" fill="#8f83b0"/>'
+                 f'<rect x="2" y="9" width="10" height="2" fill="#8f83b0"/><rect width="12" height="3" fill="{col}"/>'
+                 + (f'<path class="red" fill="{BAD}" d="{doc}"/>' if i == 2 else "") + "</g></g>")
+    y = lanes[2][0]
+    bang = bitmap_rects(["#", "#", "#", ".", "#"], 117, y - 37, 3)
+    check = bitmap_rects(["....#", "...#.", "#.#..", ".#..."], 111, y - 35, 3)
+    s.append(f'<g class="bang"><rect x="106" y="{y - 42}" width="26" height="26" fill="{BAD}"/>'
+             f'<path fill="{CREAM}" d="{rects_to_d(bang)}"/></g>')
+    s.append(f'<g class="ok"><rect x="106" y="{y - 42}" width="26" height="26" fill="{GOOD}"/>'
+             f'<path fill="#0d2a1c" d="{rects_to_d(check)}"/></g>')
+    # database
+    s.append(f'<rect class="dbg" x="192" y="-6" width="78" height="236" fill="{a}" opacity="0"/>')
+    s.append(f'<rect x="200" y="14" width="62" height="196" fill="#123a30"/>'
+             f'<rect x="206" y="8" width="50" height="6" fill="{a}"/><rect x="200" y="14" width="62" height="10" fill="{a}"/>'
+             f'<rect x="200" y="78" width="62" height="4" fill="{a}" opacity=".55"/>'
+             f'<rect x="200" y="146" width="62" height="4" fill="{a}" opacity=".55"/>'
+             f'<rect x="206" y="210" width="50" height="6" fill="#123a30"/>')
+    s.append(f'<path fill="{a}" d="{text_d("DB", 209, 100, 4)}"/>')
+    return "".join(css), "".join(s)
+
+
+def illo_jobup(a):
+    """A tiny admin dashboard: KPI tiles, a chart drawing itself, and a notification bell."""
+    D = 6
+    css = (f".kp{{transform-origin:0 100%;animation:kp {D}s ease-out infinite}}"
+           "@keyframes kp{0%{transform:scaleY(.15)}25%,88%{transform:scaleY(1)}100%{transform:scaleY(.15)}}"
+           f".ln{{stroke-dasharray:300;animation:ln {D}s ease-in-out infinite}}"
+           "@keyframes ln{0%{stroke-dashoffset:300}45%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:300}}"
+           f".bell{{transform-origin:50% 0;animation:ring {D}s ease-in-out infinite}}"
+           "@keyframes ring{0%,50%,70%,100%{transform:rotate(0)}54%{transform:rotate(16deg)}58%{transform:rotate(-14deg)}"
+           "62%{transform:rotate(10deg)}66%{transform:rotate(-6deg)}}"
+           f".nb{{transform-origin:50% 50%;animation:nb {D}s ease-out infinite}}"
+           "@keyframes nb{0%,52%{transform:scale(0)}58%{transform:scale(1.3)}62%,92%{transform:scale(1)}100%{transform:scale(0)}}")
+    s = [f'<rect x="1" y="1" width="268" height="238" fill="#0b0817" stroke="{a}" stroke-opacity=".5" stroke-width="2"/>',
+         '<rect x="2" y="2" width="266" height="20" fill="#1e1838"/>',
+         '<rect x="2" y="22" width="40" height="216" fill="#151029"/>']
+    for k in range(5):
+        s.append(f'<rect x="10" y="{36 + k * 18}" width="24" height="6" fill="{a if k == 0 else "#3a2f5c"}"/>')
+    for i, col in enumerate([PINK, AMBER, TEAL]):
+        s.append(f'<rect x="{8 + i * 10}" y="9" width="6" height="6" fill="{col}"/>')
+    # KPI tiles
+    for i, (col, h) in enumerate([(a, 30), (TEAL, 22), (AMBER, 26)]):
+        x = 54 + i * 70
+        s.append(f'<rect x="{x}" y="32" width="62" height="48" fill="#1b1435"/>'
+                 f'<rect x="{x + 8}" y="40" width="30" height="4" fill="#8f83b0"/>'
+                 f'<rect class="a kp" style="animation-delay:{i * .15:.2f}s" x="{x + 8}" y="{72 - h}" width="10" height="{h}" fill="{col}"/>'
+                 f'<rect class="a kp" style="animation-delay:{i * .15 + .1:.2f}s" x="{x + 22}" y="{72 - h + 8}" width="10" height="{h - 8}" fill="{col}" opacity=".6"/>'
+                 f'<rect class="a kp" style="animation-delay:{i * .15 + .2:.2f}s" x="{x + 36}" y="{72 - h + 4}" width="10" height="{h - 4}" fill="{col}" opacity=".35"/>')
+    # line chart
+    s.append('<rect x="54" y="92" width="202" height="134" fill="#1b1435"/>')
+    for gy in (120, 150, 180, 210):
+        s.append(f'<rect x="62" y="{gy}" width="186" height="1" fill="#2e2650"/>')
+    pts = "62,206 88,190 114,196 140,168 166,174 192,140 218,148 244,112"
+    s.append(f'<polyline class="ln" points="{pts}" fill="none" stroke="{a}" stroke-width="3" stroke-linejoin="round"/>')
+    # bell + badge in the title bar
+    bell = ["..#..", ".###.", ".###.", "#####", "..#.."]
+    s.append(f'<g class="a bell"><path fill="{CREAM}" d="{rects_to_d(bitmap_rects(bell, 240, 5, 2))}"/></g>')
+    s.append(f'<rect class="a nb" x="247" y="3" width="8" height="8" fill="{BAD}"/>')
+    return css, "".join(s)
+
+
 # ------------------------------------------------------------------ headers + footer
 SUN_CORE = ["...###...", "..#####..", "..#####..", "..#####..", "...###..."]
 SUN_RAYS_STRAIGHT = [(0, 4), (4, 0), (4, 8), (8, 4)]
@@ -736,6 +896,26 @@ def main():
           "exponential backoff. Spring Modulith API."],
          ["React", "Spring Boot 3", "Java 21", "PostgreSQL"], CORAL, illo_tcrx,
          label="tcrx: course registration client with scheduling and exponential backoff")
+    wide_card("provibe", 396, "PROVIBE", [("in production", GOOD, True), ("private · work", MUTED, False)],
+              "the MES a manufacturing company runs on",
+              ["My app, in production at a manufacturing company: project and process",
+               "workflows, R&D (inventory, formulas, production orders, costing) and HR.",
+               "I'm the main developer and moved it off Google Sheets onto a self-hosted server."],
+              ["Per-user drafts: edit, review, then sync", "Conflicts caught early, nothing lost",
+               "Server-side permissions, files included", "AI assistant with tool calling, built in",
+               "Self-hosted: Caddy, Cloudflare Tunnel, CI", "Backups 3×/day · 57 test files"],
+              ["React Router SSR", "TypeScript", "SQLite", "Tailwind", "shadcn/ui", "React Flow", "OpenAI API",
+               "Vitest"], MINT, illo_provibe,
+              label="ProVibe: manufacturing execution system in production at a manufacturing company",
+              illo_y=58, tag_limit=1150)
+    wide_card("jobup", 326, "JOBUP", [("private · work", MUTED, False)],
+              "recruitment platform: admin dashboard + api",
+              ["Recruitment platform for employers and candidates, built in a team of three.",
+               "I built most of the admin dashboard (KPIs, charts, user and role management,",
+               "news and media CMS) and the ASP.NET Core endpoints behind those pages."],
+              [], ["React", "TypeScript", "shadcn/ui", "ASP.NET Core", "EF Core", "PostgreSQL", "JWT", "Docker"],
+              BLUE, illo_jobup, label="JobUp: recruitment platform admin dashboard and API", illo_y=26)
+    header("work", "WORK")
     header("about", "ABOUT ME")
     header("projects", "FEATURED PROJECTS")
     header("toolbox", "TOOLBOX")

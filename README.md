@@ -14,11 +14,19 @@
 const loudlyDawn = {
   studying:  "Software Engineering @ Thuyloi University, Hanoi",
   buildsFor: ["distributed backends", "real-time apps", "dev tools", "AI agents"],
+  atWork:    "ProVibe, the MES a manufacturing company runs on",
   currently: "teaching PDFs to read themselves out loud → bedge",
   editor:    "neovim (btw)",
   wakesUp:   "at dawn, loudly",
 };
 ```
+
+<img src="assets/h-work.svg" width="100%" alt="Work">
+
+<p align="center">
+  <img src="assets/work-provibe.svg" width="100%" alt="ProVibe (private, in production): manufacturing execution system for a manufacturing company. Per-user drafts with review and conflict-safe sync, server-side permissions, built-in AI assistant, self-hosted with Caddy, Cloudflare Tunnel, CI and backups three times a day. React Router SSR, TypeScript, SQLite.">
+  <img src="assets/work-jobup.svg" width="100%" alt="JobUp (private, work): recruitment platform. I built most of the admin dashboard and the ASP.NET Core endpoints behind it.">
+</p>
 
 <img src="assets/h-projects.svg" width="100%" alt="Featured projects">
 
